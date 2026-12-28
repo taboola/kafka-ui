@@ -1,7 +1,5 @@
 package io.kafbat.ui.service.index;
 
-import static org.apache.commons.lang3.Strings.CI;
-
 import com.google.common.cache.CacheBuilder;
 import io.kafbat.ui.config.ClustersProperties;
 import java.util.ArrayList;
@@ -10,6 +8,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -46,9 +45,10 @@ public abstract class NgramFilter<T> {
       return list(this.getItems().stream().map(Tuple2::getT2), comparator);
     }
     if (!enabled) {
+      Predicate<String> matcher = SearchMatcher.of(search);
       return list(this.getItems()
           .stream()
-          .filter(t -> t.getT1().stream().anyMatch(s -> CI.contains(s, search)))
+          .filter(t -> t.getT1().stream().anyMatch(matcher))
           .map(Tuple2::getT2), comparator);
     }
     try {

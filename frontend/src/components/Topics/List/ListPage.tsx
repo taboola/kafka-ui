@@ -104,7 +104,7 @@ const ListPage: React.FC = () => {
       <ControlPanelWrapper hasInput>
         <Search
           key={clusterName}
-          placeholder="Search by Topic Name"
+          placeholder={`Search by Topic Name${isFtsEnabled ? '' : ' (regex)'}`}
           extraActions={<Fts resourceName="topics" />}
         />
         <label>

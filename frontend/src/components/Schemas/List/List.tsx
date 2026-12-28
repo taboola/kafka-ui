@@ -114,7 +114,7 @@ const List: React.FC = () => {
       <ControlPanelWrapper hasInput>
         <Search
           key={clusterName}
-          placeholder="Search by Schema Name"
+          placeholder={`Search by Schema Name${isFtsEnabled ? '' : ' (regex)'}`}
           extraActions={<Fts resourceName="schemas" />}
         />
       </ControlPanelWrapper>
