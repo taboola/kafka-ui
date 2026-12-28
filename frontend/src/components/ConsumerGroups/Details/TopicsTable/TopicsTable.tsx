@@ -36,22 +36,30 @@ export const TopicsTable = ({
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('q') || '';
 
+  const onlyWithLag = searchParams.has(ONLY_WITH_LAG_PARAM);
+
   const columns = getConsumerGroupTopicsTableColumns();
   const tableData = getConsumerGroupTopicsTableData({
     partitions,
     searchQuery,
-    onlyWithLag: searchParams.has(ONLY_WITH_LAG_PARAM),
+    onlyWithLag,
     lags: topicsLagInfo.lags,
     lagTrends: topicsLagInfo.trends,
   });
   const partitionsByTopic = groupBy(partitions || [], 'topic');
+
+  let emptyMessage = 'No topics';
+  if (partitions.length > 0) {
+    emptyMessage =
+      onlyWithLag && !searchQuery ? 'No topics with lag' : 'No topics match';
+  }
 
   return (
     <Table
       getRowCanExpand={() => true}
       columns={columns}
       data={tableData}
-      emptyMessage={partitions.length > 0 ? 'No topics match' : 'No topics'}
+      emptyMessage={emptyMessage}
       renderSubComponent={(row) => {
         const { topicName } = row.row.original;
         return (
