@@ -122,6 +122,11 @@ export const Option = styled.li<OptionProps>`
       theme.select.backgroundColor[disabled ? 'normal' : 'hover']};
   }
 
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px ${({ theme }) => theme.input.borderColor.focus};
+  }
+
   &:active {
     color: ${({ theme, disabled }) =>
       theme.select.color[disabled ? 'disabled' : 'active']};
