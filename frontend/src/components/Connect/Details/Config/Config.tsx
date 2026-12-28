@@ -1,4 +1,5 @@
 import React from 'react';
+import AceEditor from 'react-ace';
 import useAppParams from 'lib/hooks/useAppParams';
 import { Controller, useForm } from 'react-hook-form';
 import { ErrorMessage } from '@hookform/error-message';
@@ -48,7 +49,7 @@ const Config: React.FC = () => {
     handleSubmit,
     control,
     reset,
-    formState: { isDirty, isSubmitting, isValid, errors },
+    formState: { isDirty, isSubmitting, isValid, errors, defaultValues },
   } = useForm<FormValues>({
     mode: 'onChange',
     resolver: yupResolver(validationSchema),
@@ -63,6 +64,12 @@ const Config: React.FC = () => {
       reset({ config: toText(config, sorted) });
     }
   }, [config, sorted, reset]);
+
+  // Undo stops at the clean state and does not go back to the text before it.
+  const aceRef = React.useRef<AceEditor | null>(null);
+  React.useEffect(() => {
+    aceRef.current?.editor.session.getUndoManager().reset();
+  }, [defaultValues?.config]);
 
   const onSubmit = async (values: FormValues) => {
     try {
@@ -101,7 +108,14 @@ const Config: React.FC = () => {
             control={control}
             name="config"
             render={({ field }) => (
-              <ConfigEditor {...field} readOnly={isSubmitting} />
+              <ConfigEditor
+                {...field}
+                ref={(ace) => {
+                  field.ref(ace);
+                  aceRef.current = ace;
+                }}
+                readOnly={isSubmitting}
+              />
             )}
           />
         </div>
