@@ -13,7 +13,7 @@ export const ResizeHandle = styled.div`
     width: 48px;
     height: 4px;
     border-radius: 2px;
-    background-color: ${({ theme }) => theme.table.resizer.background.normal};
+    background-color: ${({ theme }) => theme.metrics.indicator.lightTextColor};
   }
 
   &:hover::after,

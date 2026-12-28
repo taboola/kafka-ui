@@ -1,4 +1,7 @@
 import React from 'react';
+import ClusterContext, {
+  initialValue,
+} from 'components/contexts/ClusterContext';
 import { render, WithRoute } from 'lib/testHelpers';
 import { clusterConnectConnectorConfigPath } from 'lib/paths';
 import Config from 'components/Connect/Details/Config/Config';
@@ -14,9 +17,18 @@ import {
 jest.mock(
   'components/Connect/ConfigEditor/ConfigEditor',
   () =>
-    ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+    ({
+      value,
+      onChange,
+      readOnly,
+    }: {
+      value: string;
+      onChange: (v: string) => void;
+      readOnly: boolean;
+    }) => (
       <textarea
         aria-label="config"
+        readOnly={readOnly}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -41,11 +53,13 @@ const [clusterName, connectName, connectorName] = [
 
 describe('Config', () => {
   const pathname = clusterConnectConnectorConfigPath();
-  const renderComponent = () =>
+  const renderComponent = (isReadOnly = false) =>
     render(
-      <WithRoute path={pathname}>
-        <Config />
-      </WithRoute>,
+      <ClusterContext.Provider value={{ ...initialValue, isReadOnly }}>
+        <WithRoute path={pathname}>
+          <Config />
+        </WithRoute>
+      </ClusterContext.Provider>,
       {
         initialEntries: [
           clusterConnectConnectorConfigPath(
@@ -61,6 +75,15 @@ describe('Config', () => {
     (useConnectorConfig as jest.Mock).mockImplementation(() => ({
       data: connector.config,
     }));
+  });
+
+  it('shows the config without Submit on a read-only cluster', () => {
+    renderComponent(true);
+    expect(screen.getByLabelText('config')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('Sort A–Z')).toBeEnabled();
+    expect(
+      screen.queryByRole('button', { name: 'Submit' })
+    ).not.toBeInTheDocument();
   });
 
   it('calls updateConfig and redirects to connector config view on successful submit', async () => {

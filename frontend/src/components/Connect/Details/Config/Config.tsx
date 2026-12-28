@@ -6,6 +6,7 @@ import { ErrorMessage } from '@hookform/error-message';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { RouterParamsClusterConnectConnector } from 'lib/paths';
 import yup from 'lib/yupExtended';
+import ClusterContext from 'components/contexts/ClusterContext';
 import ConfigEditor from 'components/Connect/ConfigEditor/ConfigEditor';
 import Switch from 'components/common/Switch/Switch';
 import { Button } from 'components/common/Button/Button';
@@ -43,6 +44,7 @@ const Config: React.FC = () => {
   const routerParams = useAppParams<RouterParamsClusterConnectConnector>();
   const { data: config } = useConnectorConfig(routerParams);
   const mutation = useUpdateConnectorConfig(routerParams);
+  const { isReadOnly } = React.useContext(ClusterContext);
   const [sorted, setSorted] = React.useState(false);
 
   const {
@@ -84,7 +86,7 @@ const Config: React.FC = () => {
   const hasCredentials = config && toText(config, false).includes('"******"');
   return (
     <ConnectEditWrapperStyled>
-      {hasCredentials && (
+      {hasCredentials && !isReadOnly && (
         <ConnectEditWarningMessageStyled>
           Please replace ****** with the real credential values to avoid
           accidentally breaking your connector config!
@@ -114,7 +116,7 @@ const Config: React.FC = () => {
                   field.ref(ace);
                   aceRef.current = ace;
                 }}
-                readOnly={isSubmitting}
+                readOnly={isReadOnly || isSubmitting}
               />
             )}
           />
@@ -122,14 +124,16 @@ const Config: React.FC = () => {
         <div>
           <ErrorMessage errors={errors} name="config" />
         </div>
-        <Button
-          buttonSize="M"
-          buttonType="primary"
-          type="submit"
-          disabled={!isValid || isSubmitting || !isDirty}
-        >
-          Submit
-        </Button>
+        {!isReadOnly && (
+          <Button
+            buttonSize="M"
+            buttonType="primary"
+            type="submit"
+            disabled={!isValid || isSubmitting || !isDirty}
+          >
+            Submit
+          </Button>
+        )}
       </form>
     </ConnectEditWrapperStyled>
   );
