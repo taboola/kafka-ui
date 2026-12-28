@@ -59,4 +59,9 @@ export const StyledInput = styled.input`
   opacity: 0;
   width: 0;
   height: 0;
+
+  &:disabled + ${StyledSlider} {
+    opacity: 0.5;
+    pointer-events: none;
+  }
 `;

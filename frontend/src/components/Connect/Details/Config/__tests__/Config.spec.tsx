@@ -5,12 +5,23 @@ import Config from 'components/Connect/Details/Config/Config';
 import { connector } from 'lib/fixtures/kafkaConnect';
 import { waitFor } from '@testing-library/dom';
 import { act, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {
   useConnectorConfig,
   useUpdateConnectorConfig,
 } from 'lib/hooks/api/kafkaConnect';
 
-jest.mock('components/common/Editor/Editor', () => 'mock-Editor');
+jest.mock(
+  'components/Connect/ConfigEditor/ConfigEditor',
+  () =>
+    ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+      <textarea
+        aria-label="config"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    )
+);
 
 const mockHistoryPush = jest.fn();
 jest.mock('react-router-dom', () => ({
@@ -77,5 +88,41 @@ describe('Config', () => {
       fireEvent.submit(screen.getByRole('form'));
     });
     expect(mockHistoryPush).not.toHaveBeenCalled();
+  });
+
+  describe('Sort switch', () => {
+    const editor = () => screen.getByLabelText<HTMLTextAreaElement>('config');
+    const sortSwitch = () => screen.getByRole('checkbox', { name: /Sort/ });
+    const keys = () => Object.keys(JSON.parse(editor().value));
+
+    beforeEach(() => {
+      const config = { 'tasks.max': '1', 'connector.class': 'x', name: 'y' };
+      (useConnectorConfig as jest.Mock).mockImplementation(() => ({
+        data: config,
+      }));
+      (useUpdateConnectorConfig as jest.Mock).mockImplementation(() => ({
+        mutateAsync: jest.fn(),
+      }));
+    });
+
+    it('sorts the view only: there is nothing to submit', async () => {
+      renderComponent();
+      expect(keys()).toEqual(['tasks.max', 'connector.class', 'name']);
+
+      await userEvent.click(sortSwitch());
+      expect(keys()).toEqual(['connector.class', 'name', 'tasks.max']);
+      expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
+
+      await userEvent.click(sortSwitch());
+      expect(keys()).toEqual(['tasks.max', 'connector.class', 'name']);
+    });
+
+    it('is disabled while there are unsaved edits', async () => {
+      renderComponent();
+      fireEvent.change(editor(), { target: { value: '{"name":"z"}' } });
+      await waitFor(() => expect(sortSwitch()).toBeDisabled());
+      expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled();
+      expect(keys()).toEqual(['name']);
+    });
   });
 });

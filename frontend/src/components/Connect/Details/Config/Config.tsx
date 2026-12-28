@@ -5,7 +5,8 @@ import { ErrorMessage } from '@hookform/error-message';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { RouterParamsClusterConnectConnector } from 'lib/paths';
 import yup from 'lib/yupExtended';
-import Editor from 'components/common/Editor/Editor';
+import ConfigEditor from 'components/Connect/ConfigEditor/ConfigEditor';
+import Switch from 'components/common/Switch/Switch';
 import { Button } from 'components/common/Button/Button';
 import {
   useConnectorConfig,
@@ -15,6 +16,7 @@ import {
 import {
   ConnectEditWarningMessageStyled,
   ConnectEditWrapperStyled,
+  SortSwitchStyled,
 } from './Config.styled';
 
 const validationSchema = yup.object().shape({
@@ -25,30 +27,42 @@ interface FormValues {
   config: string;
 }
 
+const toText = (config: Record<string, unknown> | undefined, sorted: boolean) =>
+  JSON.stringify(
+    config && sorted
+      ? Object.fromEntries(
+          Object.entries(config).sort(([a], [b]) => a.localeCompare(b))
+        )
+      : config,
+    null,
+    '\t'
+  );
+
 const Config: React.FC = () => {
   const routerParams = useAppParams<RouterParamsClusterConnectConnector>();
   const { data: config } = useConnectorConfig(routerParams);
   const mutation = useUpdateConnectorConfig(routerParams);
+  const [sorted, setSorted] = React.useState(false);
 
   const {
     handleSubmit,
     control,
     reset,
     formState: { isDirty, isSubmitting, isValid, errors },
-    setValue,
   } = useForm<FormValues>({
     mode: 'onChange',
     resolver: yupResolver(validationSchema),
     defaultValues: {
-      config: JSON.stringify(config, null, '\t'),
+      config: toText(config, sorted),
     },
   });
 
+  // Sorting changes only the view: the sorted text becomes the new clean state.
   React.useEffect(() => {
     if (config) {
-      setValue('config', JSON.stringify(config, null, '\t'));
+      reset({ config: toText(config, sorted) });
     }
-  }, [config, setValue]);
+  }, [config, sorted, reset]);
 
   const onSubmit = async (values: FormValues) => {
     try {
@@ -60,8 +74,7 @@ const Config: React.FC = () => {
     }
   };
 
-  const hasCredentials =
-    config && JSON.stringify(config, null, '\t').includes('"******"');
+  const hasCredentials = config && toText(config, false).includes('"******"');
   return (
     <ConnectEditWrapperStyled>
       {hasCredentials && (
@@ -71,12 +84,24 @@ const Config: React.FC = () => {
         </ConnectEditWarningMessageStyled>
       )}
       <form onSubmit={handleSubmit(onSubmit)} aria-label="Edit connect form">
+        <SortSwitchStyled>
+          <label>
+            <Switch
+              name="SortKeys"
+              checked={sorted}
+              onChange={() => setSorted((v) => !v)}
+              disabled={isDirty || isSubmitting}
+            />
+            Sort A–Z
+          </label>
+          {isDirty && <span>Submit or undo your changes to sort</span>}
+        </SortSwitchStyled>
         <div>
           <Controller
             control={control}
             name="config"
             render={({ field }) => (
-              <Editor {...field} readOnly={isSubmitting} />
+              <ConfigEditor {...field} readOnly={isSubmitting} />
             )}
           />
         </div>
