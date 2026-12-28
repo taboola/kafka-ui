@@ -1,11 +1,10 @@
 package io.kafbat.ui.service.index;
 
-import static org.apache.commons.lang3.Strings.CI;
-
 import io.kafbat.ui.model.InternalTopic;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class FilterTopicIndex implements TopicsIndex {
@@ -21,11 +20,10 @@ public class FilterTopicIndex implements TopicsIndex {
     if (search == null || search.isBlank()) {
       return new ArrayList<>(this.topics);
     }
+    Predicate<String> matcher = SearchMatcher.of(search);
     Stream<InternalTopic> stream = topics.stream().filter(topic -> !topic.isInternal()
             || showInternal != null && showInternal)
-        .filter(
-            topic -> search == null || CI.contains(topic.getName(), search)
-        );
+        .filter(topic -> matcher.test(topic.getName()));
 
     return stream.toList();
   }

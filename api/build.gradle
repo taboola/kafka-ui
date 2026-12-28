@@ -86,6 +86,7 @@ dependencies {
     implementation libs.lucene
     implementation libs.lucene.queryparser
     implementation libs.lucene.analysis.common
+    implementation libs.re2j
 
     implementation libs.fastcsv
 

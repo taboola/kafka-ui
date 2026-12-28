@@ -92,7 +92,7 @@ const ACList: React.FC = () => {
       <ControlPanelWrapper hasInput>
         <Search
           key={clusterName}
-          placeholder="Search by Principal Name"
+          placeholder={`Search by Principal Name${isFtsEnabled ? '' : ' (regex)'}`}
           extraActions={<Fts resourceName="acl" />}
         />
       </ControlPanelWrapper>

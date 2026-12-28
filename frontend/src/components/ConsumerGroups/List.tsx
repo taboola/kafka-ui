@@ -158,7 +158,7 @@ const List = () => {
       <ControlPanelWrapper hasInput>
         <Search
           key={clusterName}
-          placeholder="Search by Consumer Group ID"
+          placeholder={`Search by Consumer Group ID${isFtsEnabled ? '' : ' (regex)'}`}
           extraActions={<Fts resourceName="consumer_groups" />}
         />
         <RefreshRateSelect storageKey="consumer-groups-refresh-rate" />
