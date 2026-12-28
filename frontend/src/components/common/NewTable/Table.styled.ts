@@ -263,6 +263,13 @@ export const PageInfo = styled.div`
   white-space: nowrap;
   margin-left: 16px;
   color: ${({ theme }) => theme.table.pagination.info};
+
+  /* the pager is at the page bottom, so its list opens up */
+  & ul ul {
+    top: auto;
+    bottom: 100%;
+    margin: 0 0 4px;
+  }
 `;
 
 export const Ellipsis = styled.div`
