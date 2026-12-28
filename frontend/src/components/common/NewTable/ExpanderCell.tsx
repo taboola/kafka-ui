@@ -13,6 +13,14 @@ function ExpanderCell<T, V = unknown>({ row }: CellContext<T, V>) {
       xmlns="http://www.w3.org/2000/svg"
       role="button"
       aria-label="Expand row"
+      aria-expanded={row.getIsExpanded()}
+      tabIndex={row.getCanExpand() ? 0 : undefined}
+      onKeyDown={(e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          row.toggleExpanded();
+        }
+      }}
       $disabled={!row.getCanExpand()}
       getIsExpanded={row.getIsExpanded()}
     >
