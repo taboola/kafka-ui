@@ -19,6 +19,8 @@ const Overview: React.FC = () => {
   const { data: retention } = useTopicRetention({ clusterName, topicName });
   // Kafka does not use retention for a topic that is only compacted.
   const hasRetention = data?.cleanUpPolicy !== CleanUpPolicy.COMPACT;
+  const hasTimeLimit = Number(retention?.ms) >= 0;
+  const hasSizeLimit = Number(retention?.bytes) >= 0;
 
   const messageCount = React.useMemo(
     () =>
@@ -145,27 +147,20 @@ const Overview: React.FC = () => {
           </Metrics.Indicator>
           {hasRetention && retention?.ms && (
             <Metrics.Indicator
-              label="Retention Time"
-              title={`retention.ms = ${retention.ms}`}
+              label="Retention"
+              title={`retention.ms = ${retention.ms}, retention.bytes = ${retention.bytes} (per partition)`}
             >
-              {Number(retention.ms) < 0
-                ? 'Unlimited'
-                : formatDuration(retention.ms)}
-            </Metrics.Indicator>
-          )}
-          {hasRetention && retention?.bytes && (
-            <Metrics.Indicator
-              label="Retention Size"
-              title={`retention.bytes = ${retention.bytes}`}
-            >
-              {Number(retention.bytes) < 0 ? (
-                'Unlimited'
-              ) : (
+              {hasTimeLimit && formatDuration(retention.ms)}
+              {hasTimeLimit && hasSizeLimit && (
+                <Metrics.LightText> or </Metrics.LightText>
+              )}
+              {hasSizeLimit && (
                 <>
                   <BytesFormatted value={retention.bytes} />
                   <Metrics.LightText> per partition</Metrics.LightText>
                 </>
               )}
+              {!hasTimeLimit && !hasSizeLimit && 'Unlimited'}
             </Metrics.Indicator>
           )}
           <Metrics.Indicator label="Message Count">

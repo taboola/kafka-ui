@@ -191,7 +191,17 @@ describe('Overview', () => {
         ms: '-1',
         bytes: '-1',
       });
-      expect(screen.getAllByText('Unlimited')).toHaveLength(2);
+      expect(screen.getByText('Unlimited')).toBeInTheDocument();
+    });
+
+    it('shows only the limit that is set', () => {
+      renderComponent(topic(CleanUpPolicy.DELETE), defaultContextValues, {
+        ms: '-1',
+        bytes: '1073741824',
+      });
+      expect(screen.getByText('1 GB')).toBeInTheDocument();
+      expect(screen.queryByText('or')).not.toBeInTheDocument();
+      expect(screen.queryByText('Unlimited')).not.toBeInTheDocument();
     });
 
     it('is hidden for a compacted topic and when the config is not known', () => {
