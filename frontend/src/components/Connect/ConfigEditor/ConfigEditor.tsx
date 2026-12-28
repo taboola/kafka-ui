@@ -7,9 +7,14 @@ import * as S from './ConfigEditor.styled';
 
 const LINE_HEIGHT = 20;
 const MIN_LINES = 5;
+const MAX_LINES = 500;
 const OPEN_LINES = 30;
+
+const clamp = (lines: number) =>
+  Math.min(MAX_LINES, Math.max(MIN_LINES, lines));
+
 // Space for the handle and the Submit button under the editor.
-const BOTTOM_SPACE = 88;
+const BOTTOM_SPACE = 104;
 
 // Ace fits its height to the text, between minLines and maxLines.
 // It opens with the free height of the window; the handle sets a fixed height.
@@ -35,7 +40,7 @@ const ConfigEditor = React.forwardRef<AceEditor | null, IAceEditorProps>(
     }, []);
 
     const resizeTo = (pixels: number) =>
-      setDraggedLines(Math.max(MIN_LINES, Math.round(pixels / LINE_HEIGHT)));
+      setDraggedLines(clamp(Math.round(pixels / LINE_HEIGHT)));
 
     const height = () => wrapperRef.current?.clientHeight ?? 0;
 
@@ -57,9 +62,12 @@ const ConfigEditor = React.forwardRef<AceEditor | null, IAceEditorProps>(
       e.preventDefault();
       const step = e.key === 'ArrowDown' ? 1 : -1;
       setDraggedLines((lines = Math.round(height() / LINE_HEIGHT)) =>
-        Math.max(MIN_LINES, lines + step)
+        clamp(lines + step)
       );
     };
+
+    const maxLines = Math.max(openLines, minLines);
+    const textLines = props.value?.split('\n').length ?? 0;
 
     return (
       <>
@@ -69,7 +77,9 @@ const ConfigEditor = React.forwardRef<AceEditor | null, IAceEditorProps>(
             ref={ref}
             mode={connectConfigMode}
             minLines={draggedLines ?? minLines}
-            maxLines={draggedLines ?? Math.max(openLines, minLines)}
+            maxLines={draggedLines ?? maxLines}
+            // Escape, then Tab, leaves the editor.
+            setOptions={{ enableKeyboardAccessibility: true }}
           />
         </div>
         <S.ResizeHandle
@@ -77,7 +87,10 @@ const ConfigEditor = React.forwardRef<AceEditor | null, IAceEditorProps>(
           aria-label="Editor height in lines"
           aria-orientation="vertical"
           aria-valuemin={MIN_LINES}
-          aria-valuenow={draggedLines ?? openLines}
+          aria-valuemax={MAX_LINES}
+          aria-valuenow={
+            draggedLines ?? Math.min(maxLines, Math.max(minLines, textLines))
+          }
           tabIndex={0}
           title="Drag to resize"
           onPointerDown={onPointerDown}

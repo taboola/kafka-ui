@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { hexToRgba } from 'theme/hexToRgba';
 
 interface Props {
   checked?: boolean;
@@ -59,6 +60,11 @@ export const StyledInput = styled.input`
   opacity: 0;
   width: 0;
   height: 0;
+
+  &:focus-visible + ${StyledSlider} {
+    box-shadow: 0 0 0 3px
+      ${({ theme }) => hexToRgba(theme.input.borderColor.focus, 0.35)};
+  }
 
   &:disabled + ${StyledSlider} {
     opacity: 0.5;
