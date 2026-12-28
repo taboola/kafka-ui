@@ -179,11 +179,11 @@ describe('Overview', () => {
     it('shows time and size', () => {
       renderComponent(topic(CleanUpPolicy.DELETE), defaultContextValues, {
         ms: '259200000',
-        bytes: '1073741824',
+        bytes: '1610612736',
       });
       expect(screen.getByText('3 days')).toBeInTheDocument();
-      expect(screen.getByText('1 GB')).toBeInTheDocument();
-      expect(screen.getByText('per partition')).toBeInTheDocument();
+      expect(screen.getByText('1.5 GB')).toBeInTheDocument();
+      expect(screen.getByText('Retention per Partition')).toBeInTheDocument();
     });
 
     it('shows -1 as unlimited', () => {

@@ -147,18 +147,15 @@ const Overview: React.FC = () => {
           </Metrics.Indicator>
           {hasRetention && retention?.ms && (
             <Metrics.Indicator
-              label="Retention"
+              label={hasSizeLimit ? 'Retention per Partition' : 'Retention'}
               title={`retention.ms = ${retention.ms}, retention.bytes = ${retention.bytes} (per partition)`}
             >
-              {hasTimeLimit && formatDuration(retention.ms)}
-              {hasTimeLimit && hasSizeLimit && (
-                <Metrics.LightText> or </Metrics.LightText>
-              )}
+              {hasTimeLimit && <div>{formatDuration(retention.ms)}</div>}
               {hasSizeLimit && (
-                <>
-                  <BytesFormatted value={retention.bytes} />
-                  <Metrics.LightText> per partition</Metrics.LightText>
-                </>
+                <div>
+                  {hasTimeLimit && <Metrics.LightText>or </Metrics.LightText>}
+                  <BytesFormatted value={retention.bytes} precision={1} />
+                </div>
               )}
               {!hasTimeLimit && !hasSizeLimit && 'Unlimited'}
             </Metrics.Indicator>
