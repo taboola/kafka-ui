@@ -14,6 +14,8 @@ import {
   getConsumerGroupTopicsTableData,
 } from './lib/utils';
 
+export const ONLY_WITH_LAG_PARAM = 'onlyWithLag';
+
 type TopicsTableProps = {
   partitions: ConsumerGroupTopicPartition[];
   topicsLagInfo: {
@@ -38,6 +40,7 @@ export const TopicsTable = ({
   const tableData = getConsumerGroupTopicsTableData({
     partitions,
     searchQuery,
+    onlyWithLag: searchParams.has(ONLY_WITH_LAG_PARAM),
     lags: topicsLagInfo.lags,
     lagTrends: topicsLagInfo.trends,
   });
@@ -48,7 +51,7 @@ export const TopicsTable = ({
       getRowCanExpand={() => true}
       columns={columns}
       data={tableData}
-      emptyMessage="No topics"
+      emptyMessage={partitions.length > 0 ? 'No topics match' : 'No topics'}
       renderSubComponent={(row) => {
         const { topicName } = row.row.original;
         return (

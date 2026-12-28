@@ -1,5 +1,5 @@
 import React, { useContext } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import useAppParams from 'lib/hooks/useAppParams';
 import {
   clusterConnectConnectorPath,
@@ -8,6 +8,7 @@ import {
   ClusterGroupParam,
 } from 'lib/paths';
 import Search from 'components/common/Search/Search';
+import Switch from 'components/common/Switch/Switch';
 import ClusterContext from 'components/contexts/ClusterContext';
 import * as Metrics from 'components/common/Metrics';
 import { Tag } from 'components/common/Tag/Tag.styled';
@@ -34,7 +35,7 @@ import { RefreshRateSelect } from 'components/common/RefreshRateSelect/RefreshRa
 import { useConnectors } from 'lib/hooks/api/kafkaConnect';
 import { useGetConsumerGroupLagsInfo } from 'components/ConsumerGroups/Details/useGetConsumerGroupLagsInfo';
 
-import { TopicsTable } from './TopicsTable/TopicsTable';
+import { ONLY_WITH_LAG_PARAM, TopicsTable } from './TopicsTable/TopicsTable';
 
 const isConnect = (groupId: string | undefined) =>
   groupId?.startsWith('connect-');
@@ -42,6 +43,7 @@ const isConnect = (groupId: string | undefined) =>
 const Details: React.FC = () => {
   const navigate = useNavigate();
   const { isReadOnly, hasKafkaConnectConfigured } = useContext(ClusterContext);
+  const [searchParams, setSearchParams] = useSearchParams();
   const routeParams = useAppParams<ClusterGroupParam>();
   const { clusterName, consumerGroupID } = routeParams;
 
@@ -78,6 +80,17 @@ const Details: React.FC = () => {
 
   const onResetOffsets = () => {
     navigate(clusterConsumerGroupResetRelativePath);
+  };
+
+  const onlyWithLag = searchParams.has(ONLY_WITH_LAG_PARAM);
+  const toggleOnlyWithLag = () => {
+    if (onlyWithLag) {
+      searchParams.delete(ONLY_WITH_LAG_PARAM);
+    } else {
+      searchParams.set(ONLY_WITH_LAG_PARAM, 'true');
+    }
+    searchParams.set('page', '1');
+    setSearchParams(searchParams);
   };
 
   const hasAssignedTopics = consumerGroup?.topics !== 0;
@@ -200,6 +213,14 @@ const Details: React.FC = () => {
                 </Metrics.Wrapper>
                 <ControlPanelWrapper hasInput style={{ margin: '16px 0 20px' }}>
                   <Search placeholder="Search by Topic Name" />
+                  <label style={{ marginRight: 'auto' }}>
+                    <Switch
+                      name="OnlyWithLag"
+                      checked={onlyWithLag}
+                      onChange={toggleOnlyWithLag}
+                    />
+                    Only topics with lag
+                  </label>
 
                   <RefreshRateSelect
                     storageKey={`consumer-group-${consumerGroupID}-refresh-rate`}

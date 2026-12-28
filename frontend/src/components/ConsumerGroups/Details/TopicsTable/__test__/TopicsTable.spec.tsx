@@ -6,7 +6,10 @@ import { TopicsTable } from 'components/ConsumerGroups/Details/TopicsTable/Topic
 import { render, WithRoute } from 'lib/testHelpers';
 import { ConsumerGroupTopicPartition } from 'generated-sources';
 import { consumerGroupPayload } from 'lib/fixtures/consumerGroups';
-import { getConsumerGroupTopicsTableColumns } from 'components/ConsumerGroups/Details/TopicsTable/lib/utils';
+import {
+  getConsumerGroupTopicsTableColumns,
+  getConsumerGroupTopicsTableData,
+} from 'components/ConsumerGroups/Details/TopicsTable/lib/utils';
 import ClusterContext, {
   initialValue,
 } from 'components/contexts/ClusterContext';
@@ -138,5 +141,33 @@ describe('Consumer lag CSV export', () => {
         lagTrend: 'none',
       })
     ).toBe('N/A');
+  });
+});
+
+describe('Only topics with lag', () => {
+  const rows = (onlyWithLag: boolean) =>
+    getConsumerGroupTopicsTableData({
+      partitions: [
+        { topic: 'behind', partition: 0, consumerLag: 5 },
+        { topic: 'caught-up', partition: 0, consumerLag: 0 },
+        { topic: 'unknown', partition: 0 },
+        { topic: 'partly-unknown', partition: 0, consumerLag: 0 },
+        { topic: 'partly-unknown', partition: 1 },
+        { topic: 'behind-by-live-lag', partition: 0, consumerLag: 0 },
+      ],
+      searchQuery: '',
+      onlyWithLag,
+      lags: { 'behind-by-live-lag': 3, 'caught-up': 0 },
+      lagTrends: {},
+    }).map(({ topicName, consumerLag }) => [topicName, consumerLag]);
+
+  it('hides only the topics with a known lag of 0', () => {
+    expect(rows(true)).toEqual([
+      ['behind', 5],
+      ['unknown', 'N/A'],
+      ['partly-unknown', 0],
+      ['behind-by-live-lag', 3],
+    ]);
+    expect(rows(false)).toHaveLength(5);
   });
 });
