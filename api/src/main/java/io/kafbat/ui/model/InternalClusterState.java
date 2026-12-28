@@ -3,11 +3,14 @@ package io.kafbat.ui.model;
 import com.google.common.base.Throwables;
 import io.kafbat.ui.api.model.ControllerType;
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.Data;
+import org.apache.kafka.clients.admin.TopicDescription;
 import org.apache.kafka.common.Node;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,6 +21,7 @@ public class InternalClusterState {
   private MetricsCollectionErrorDTO lastError;
   private Integer topicCount;
   private Integer brokerCount;
+  private Integer knownBrokerCount;
   private Integer activeControllers;
   private Integer onlinePartitionCount;
   private Integer offlinePartitionCount;
@@ -42,6 +46,8 @@ public class InternalClusterState {
         .orElse(null);
     topicCount = (int) statistics.topicDescriptions().count();
     brokerCount = statistics.getClusterDescription().getNodes().size();
+    knownBrokerCount = countKnownBrokers(
+        statistics.getClusterDescription().getNodes(), statistics.topicDescriptions());
     activeControllers = getActiveControllers(statistics);
     version = statistics.getVersion();
 
@@ -86,6 +92,17 @@ public class InternalClusterState {
         .reduce(BigDecimal::add)
         .or(() -> topicRates.values().stream().reduce(BigDecimal::add))
         .orElse(null);
+  }
+
+  // Kafka does not list an offline broker, but its id stays in the replicas of its partitions.
+  // An offline broker without replicas is not counted.
+  static int countKnownBrokers(Collection<Node> onlineNodes, Stream<TopicDescription> topics) {
+    return (int) Stream.concat(
+            onlineNodes.stream(),
+            topics.flatMap(t -> t.partitions().stream()).flatMap(p -> p.replicas().stream()))
+        .map(Node::id)
+        .distinct()
+        .count();
   }
 
   @Nullable
