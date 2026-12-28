@@ -76,9 +76,22 @@ describe('Tasks', () => {
 
     expect(
       screen.getByRole('row', {
-        name: trace,
+        name: `Copy error ${trace}`,
       })
     ).toBeInTheDocument();
+  });
+
+  it('shows the first line in the table and copies the full trace', async () => {
+    const user = userEvent.setup();
+    const trace = 'ConnectException: no disk\n\tat Worker.run\n\tat Task.call';
+    renderComponent([
+      { ...tasks[2], status: { ...tasks[2].status, trace } } as Task,
+    ]);
+
+    await user.click(screen.getByText('ConnectException: no disk'));
+    await user.click(screen.getByRole('button', { name: 'Copy error' }));
+
+    expect(await navigator.clipboard.readText()).toEqual(trace);
   });
 
   describe('Action button', () => {

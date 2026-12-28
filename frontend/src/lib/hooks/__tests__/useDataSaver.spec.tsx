@@ -102,5 +102,25 @@ describe('useDataSaver hook', () => {
           'Copying to clipboard is unavailable due to unsecured (non-HTTPS) connection',
       });
     });
+
+    it('copies through a textarea on plain http', () => {
+      Object.assign(navigator, { clipboard: undefined });
+      let copied: string | undefined;
+      document.execCommand = jest.fn(() => {
+        copied = document.querySelector('textarea')?.value;
+        return true;
+      });
+
+      const HookWrapper: React.FC = () => {
+        const { copyToClipboard } = useDataSaver('topic', 'line 1\nline 2');
+        useEffect(() => copyToClipboard(), []);
+        return null;
+      };
+      render(<HookWrapper />);
+
+      expect(copied).toEqual('line 1\nline 2');
+      expect(document.querySelector('textarea')).toBeNull();
+      expect(showAlert).not.toHaveBeenCalled();
+    });
   });
 });
