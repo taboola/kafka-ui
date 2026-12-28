@@ -48,6 +48,19 @@ describe('Custom Select', () => {
       expect(getOption()).toHaveTextContent(optionLabel);
     });
 
+    it('works with the keyboard', async () => {
+      await userEvent.tab();
+      expect(getListbox()).toHaveFocus();
+      await userEvent.keyboard('{Enter}{ArrowDown}{Enter}');
+      expect(getOption()).toHaveTextContent('test-label1');
+      expect(getListbox()).toHaveFocus();
+
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getAllByRole('option')).toHaveLength(3);
+      await userEvent.keyboard('{Escape}');
+      expect(getOption()).toBeInTheDocument();
+    });
+
     it('trying to select disabled option does not trigger change', async () => {
       const normalOptionLabel = 'test-label1';
       const disabledOptionLabel = 'test-label2';
