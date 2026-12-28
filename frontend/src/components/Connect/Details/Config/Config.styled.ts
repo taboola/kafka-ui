@@ -29,6 +29,7 @@ export const SortSwitchStyled = styled.div`
     align-items: center;
   }
 
+  & > label:has(:disabled),
   & > span {
     color: ${({ theme }) => theme.metrics.indicator.lightTextColor};
   }
