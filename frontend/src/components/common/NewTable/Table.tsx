@@ -20,9 +20,10 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { PER_PAGE } from 'lib/constants';
+import { getPerPage, PER_PAGE_OPTIONS, savePerPage } from 'lib/perPage';
 import { Button } from 'components/common/Button/Button';
 import Input from 'components/common/Input/Input';
+import Select from 'components/common/Select/Select';
 
 import * as S from './Table.styled';
 import updateSortingState from './utils/updateSortingState';
@@ -86,11 +87,10 @@ type UpdaterFn<T> = (previousState: T) => T;
 
 const getPaginationFromSearchParams = (searchParams: URLSearchParams) => {
   const page = searchParams.get('page');
-  const perPage = searchParams.get('perPage');
   const pageIndex = page ? Number(page) - 1 : 0;
   return {
     pageIndex,
-    pageSize: Number(perPage || PER_PAGE),
+    pageSize: getPerPage(searchParams),
   };
 };
 
@@ -122,6 +122,7 @@ const getSortingFromSearchParams = (searchParams: URLSearchParams) => {
  * 2. Pagination
  *    - pagination enabled by default.
  *    - use `perPage` search param to manage default page size.
+ *      Without it, the last size that the user picked under any table is used.
  *    - use `page` search param to manage default page index.
  *    - use `pageCount` prop to set the total number of pages only in case of server side processing.
  *
@@ -294,6 +295,17 @@ function Table<TData>({
       onFilterRows(filteredData);
     }
   }, [table.getState().columnFilters]);
+
+  const { pageIndex, pageSize } = table.getState().pagination;
+  const hasPages = table.getPageCount() > 1;
+  // Also when all rows fit on one big page: the user must be able to go back.
+  const hasPagination =
+    hasPages || table.getRowModel().rows.length > PER_PAGE_OPTIONS[0];
+
+  const onPerPageChange = (perPage: number) => {
+    savePerPage(perPage);
+    table.setPagination({ pageIndex: 0, pageSize: perPage });
+  };
 
   const handleRowClick = (row: Row<TData>) => (e: React.MouseEvent) => {
     // If row selection is enabled do not handle row click.
@@ -483,62 +495,79 @@ function Table<TData>({
           </tbody>
         </S.Table>
       </S.TableWrapper>
-      {table.getPageCount() > 1 && (
+      {hasPagination && (
         <S.Pagination>
           <S.Pages>
-            <Button
-              buttonType="secondary"
-              buttonSize="M"
-              onClick={() => table.setPageIndex(0)}
-              disabled={!table.getCanPreviousPage()}
-            >
-              ⇤
-            </Button>
-            <Button
-              buttonType="secondary"
-              buttonSize="M"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
-            >
-              ← Previous
-            </Button>
-            <Button
-              buttonType="secondary"
-              buttonSize="M"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
-            >
-              Next →
-            </Button>
-            <Button
-              buttonType="secondary"
-              buttonSize="M"
-              onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-              disabled={!table.getCanNextPage()}
-            >
-              ⇥
-            </Button>
+            {hasPages && (
+              <>
+                <Button
+                  buttonType="secondary"
+                  buttonSize="M"
+                  onClick={() => table.setPageIndex(0)}
+                  disabled={!table.getCanPreviousPage()}
+                >
+                  ⇤
+                </Button>
+                <Button
+                  buttonType="secondary"
+                  buttonSize="M"
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
+                >
+                  ← Previous
+                </Button>
+                <Button
+                  buttonType="secondary"
+                  buttonSize="M"
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
+                >
+                  Next →
+                </Button>
+                <Button
+                  buttonType="secondary"
+                  buttonSize="M"
+                  onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                  disabled={!table.getCanNextPage()}
+                >
+                  ⇥
+                </Button>
 
-            <S.GoToPage>
-              <span>Go to page:</span>
-              <Input
-                type="number"
-                positiveOnly
-                defaultValue={table.getState().pagination.pageIndex + 1}
-                inputSize="M"
-                max={table.getPageCount()}
-                min={1}
-                onChange={({ target: { value } }) => {
-                  const index = value ? Number(value) - 1 : 0;
-                  table.setPageIndex(index);
-                }}
-              />
-            </S.GoToPage>
+                <S.GoToPage>
+                  <span>Go to page:</span>
+                  <Input
+                    type="number"
+                    positiveOnly
+                    key={pageSize}
+                    defaultValue={pageIndex + 1}
+                    inputSize="M"
+                    max={table.getPageCount()}
+                    min={1}
+                    onChange={({ target: { value } }) => {
+                      const index = value ? Number(value) - 1 : 0;
+                      table.setPageIndex(index);
+                    }}
+                  />
+                </S.GoToPage>
+              </>
+            )}
           </S.Pages>
           <S.PageInfo>
+            <Select
+              id="selectRowsPerPage"
+              aria-label="Rows per page"
+              selectSize="M"
+              minWidth="130px"
+              value={pageSize}
+              placeholder={`${pageSize} per page`}
+              onChange={onPerPageChange}
+              options={PER_PAGE_OPTIONS.map((n) => ({
+                value: n,
+                label: `${n} per page`,
+              }))}
+            />
             <span>
-              Page {table.getState().pagination.pageIndex + 1} of{' '}
-              {table.getPageCount()}{' '}
+              Page {pageIndex + 1} of {table.getPageCount()}{' '}
             </span>
           </S.PageInfo>
         </S.Pagination>

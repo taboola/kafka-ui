@@ -21,7 +21,7 @@ import {
   SortOrder,
 } from 'generated-sources';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { PER_PAGE } from 'lib/constants';
+import { getPerPage } from 'lib/perPage';
 import { useGetSchemas } from 'lib/hooks/api/schemas';
 import ResourcePageHeading from 'components/common/ResourcePageHeading/ResourcePageHeading';
 import useFts from 'components/common/Fts/useFts';
@@ -39,7 +39,7 @@ const List: React.FC = () => {
   const schemas = useGetSchemas({
     clusterName,
     page: Number(searchParams.get('page') || 1),
-    perPage: Number(searchParams.get('perPage') || PER_PAGE),
+    perPage: getPerPage(searchParams),
     search: searchParams.get('q') || '',
     orderBy: (searchParams.get('sortBy') as SchemaColumnsToSort) ?? undefined,
     sortOrder:

@@ -5,7 +5,7 @@ import Table, { SizeCell } from 'components/common/NewTable';
 import { useSearchParams } from 'react-router-dom';
 import ClusterContext from 'components/contexts/ClusterContext';
 import { useTopics } from 'lib/hooks/api/topics';
-import { PER_PAGE } from 'lib/constants';
+import { getPerPage } from 'lib/perPage';
 import { useLocalStoragePersister } from 'components/common/NewTable/ColumnResizer/lib';
 import { formatBytes } from 'components/common/BytesFormatted/utils';
 import PageLoader from 'components/common/PageLoader/PageLoader';
@@ -22,7 +22,7 @@ const TopicTable: React.FC<{ params: GetTopicsRequest }> = ({ params }) => {
   const { data, error, refetch, isLoading, isRefetching } = useTopics({
     ...params,
     page: Number(searchParams.get('page') || 1),
-    perPage: Number(searchParams.get('perPage') || PER_PAGE),
+    perPage: getPerPage(searchParams),
   });
 
   const topics = data?.topics || [];
