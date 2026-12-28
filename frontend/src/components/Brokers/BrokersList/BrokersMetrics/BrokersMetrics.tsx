@@ -6,6 +6,7 @@ import * as S from './BrokersMetrics.styled';
 
 type BrokersMetricsProps = {
   brokerCount: number | undefined;
+  knownBrokerCount: number | undefined;
   inSyncReplicasCount: number | undefined;
   outOfSyncReplicasCount: number | undefined;
   offlinePartitionCount: number | undefined;
@@ -18,6 +19,7 @@ type BrokersMetricsProps = {
 
 export const BrokersMetrics = ({
   brokerCount,
+  knownBrokerCount,
   version,
   activeControllers,
   outOfSyncReplicasCount,
@@ -31,13 +33,28 @@ export const BrokersMetrics = ({
   const areAllInSync = inSyncReplicasCount && replicas === inSyncReplicasCount;
   const partitionIsOffline = offlinePartitionCount && offlinePartitionCount > 0;
 
+  const isBrokerOffline =
+    brokerCount !== undefined &&
+    knownBrokerCount !== undefined &&
+    brokerCount < knownBrokerCount;
+
   const isActiveControllerUnKnown = typeof activeControllers === 'undefined';
 
   return (
     <Metrics.Wrapper>
       <Metrics.Section title="Uptime">
-        <Metrics.Indicator label="Broker Count">
-          {brokerCount}
+        <Metrics.Indicator
+          label="Brokers Online"
+          title="An offline broker is counted only while it holds partition replicas"
+          isAlert
+          alertType={isBrokerOffline ? 'error' : 'success'}
+        >
+          {isBrokerOffline ? (
+            <Metrics.RedText>{brokerCount}</Metrics.RedText>
+          ) : (
+            brokerCount
+          )}
+          <Metrics.LightText>{` of ${knownBrokerCount ?? brokerCount ?? 0}`}</Metrics.LightText>
         </Metrics.Indicator>
 
         <Metrics.Indicator

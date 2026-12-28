@@ -3,7 +3,12 @@ package io.kafbat.ui.model;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.apache.kafka.clients.admin.TopicDescription;
+import org.apache.kafka.common.Node;
+import org.apache.kafka.common.TopicPartitionInfo;
 import org.junit.jupiter.api.Test;
 
 class InternalClusterStateTest {
@@ -28,5 +33,18 @@ class InternalClusterStateTest {
   @Test
   void returnsNullWhenNeitherSourceHasRates() {
     assertThat(InternalClusterState.sumWithTopicFallback(Map.of(), Map.of())).isNull();
+  }
+
+  @Test
+  void countsAnOfflineBrokerThatStillHoldsReplicas() {
+    var online = new Node(1, "kafka1", 9092);
+    var alsoOnline = new Node(2, "kafka2", 9092);
+    var offline = new Node(3, "", -1);
+    var topic = new TopicDescription("t", false, List.of(
+        new TopicPartitionInfo(0, online, List.of(online, offline), List.of(online)),
+        new TopicPartitionInfo(1, null, List.of(offline), List.of())));
+
+    assertThat(InternalClusterState.countKnownBrokers(List.of(online, alsoOnline), Stream.of(topic))).isEqualTo(3);
+    assertThat(InternalClusterState.countKnownBrokers(List.of(online, alsoOnline), Stream.empty())).isEqualTo(2);
   }
 }

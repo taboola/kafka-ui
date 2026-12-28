@@ -86,6 +86,14 @@ describe('BrokersList Component', () => {
           )
         );
       });
+      it('shows how many of the known brokers are online', async () => {
+        (useClusterStats as jest.Mock).mockImplementation(() => ({
+          data: { ...clusterStatsPayload, brokerCount: 2, knownBrokerCount: 5 },
+        }));
+        renderComponent();
+        expect(screen.getByText('of 5')).toBeInTheDocument();
+        expect(screen.getByText('2')).toBeInTheDocument();
+      });
       it('shows warning when offlinePartitionCount > 0', async () => {
         (useClusterStats as jest.Mock).mockImplementation(() => ({
           isLoading: false,
