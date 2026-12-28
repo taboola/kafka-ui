@@ -16,38 +16,49 @@ const BOTTOM_SPACE = 88;
 const ConfigEditor = React.forwardRef<AceEditor | null, IAceEditorProps>(
   ({ minLines = MIN_LINES, ...props }, ref) => {
     const wrapperRef = React.useRef<HTMLDivElement>(null);
+    const dragRef = React.useRef(0);
     const [openLines, setOpenLines] = React.useState(OPEN_LINES);
     const [draggedLines, setDraggedLines] = React.useState<number>();
 
+    // The page above the editor loads in steps and pushes it down, so measure
+    // again when the page changes its size.
     React.useLayoutEffect(() => {
-      const top = wrapperRef.current?.getBoundingClientRect().top ?? 0;
-      const freeLines = (window.innerHeight - top - BOTTOM_SPACE) / LINE_HEIGHT;
-      setOpenLines(Math.max(OPEN_LINES, Math.floor(freeLines)));
+      const measure = () => {
+        const top = wrapperRef.current?.getBoundingClientRect().top ?? 0;
+        const free = window.innerHeight - top - window.scrollY - BOTTOM_SPACE;
+        setOpenLines(Math.max(OPEN_LINES, Math.floor(free / LINE_HEIGHT)));
+      };
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(document.body);
+      return () => observer.disconnect();
     }, []);
 
-    const resizeTo = (height: number) =>
-      setDraggedLines(Math.max(MIN_LINES, Math.round(height / LINE_HEIGHT)));
+    const resizeTo = (pixels: number) =>
+      setDraggedLines(Math.max(MIN_LINES, Math.round(pixels / LINE_HEIGHT)));
 
+    const height = () => wrapperRef.current?.clientHeight ?? 0;
+
+    // Relative to the start: the page can scroll while the editor shrinks.
     const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
+      dragRef.current = height() - e.clientY;
     };
 
     const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-      if (
-        !wrapperRef.current ||
-        !e.currentTarget.hasPointerCapture(e.pointerId)
-      )
-        return;
-      resizeTo(e.clientY - wrapperRef.current.getBoundingClientRect().top);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        resizeTo(dragRef.current + e.clientY);
+      }
     };
 
     const onKeyDown = (e: React.KeyboardEvent) => {
-      if (!wrapperRef.current || !['ArrowUp', 'ArrowDown'].includes(e.key))
-        return;
+      if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return;
       e.preventDefault();
-      const step = e.key === 'ArrowDown' ? LINE_HEIGHT : -LINE_HEIGHT;
-      resizeTo(wrapperRef.current.clientHeight + step);
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setDraggedLines((lines = Math.round(height() / LINE_HEIGHT)) =>
+        Math.max(MIN_LINES, lines + step)
+      );
     };
 
     return (
