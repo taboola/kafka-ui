@@ -5,11 +5,24 @@ import { RouterParamsClusterConnectConnector } from 'lib/paths';
 import { ColumnDef, Row } from '@tanstack/react-table';
 import { Task } from 'generated-sources';
 import Table, { TagCell } from 'components/common/NewTable';
+import { Button } from 'components/common/Button/Button';
+import ClipboardIcon from 'components/common/Icons/ClipboardIcon';
+import useDataSaver from 'lib/hooks/useDataSaver';
 
 import ActionsCellTasks from './ActionsCellTasks';
+import * as S from './Tasks.styled';
 
 const ExpandedTaskRow: React.FC<{ row: Row<Task> }> = ({ row }) => {
-  return <div>{row.original.status.trace}</div>;
+  const { id, trace = '' } = row.original.status;
+  const { copyToClipboard } = useDataSaver(`task-${id}-trace`, trace);
+  return (
+    <>
+      <Button buttonType="secondary" buttonSize="S" onClick={copyToClipboard}>
+        <ClipboardIcon /> Copy error
+      </Button>
+      <S.Trace>{trace}</S.Trace>
+    </>
+  );
 };
 
 const MAX_LENGTH = 100;
@@ -28,10 +41,11 @@ const Tasks: React.FC = () => {
         accessorKey: 'status.trace',
         enableSorting: false,
         cell: ({ getValue }) => {
-          const trace = getValue<string>() || '';
-          return trace.toString().length > MAX_LENGTH
-            ? `${trace.toString().substring(0, MAX_LENGTH - 3)}...`
-            : trace;
+          // The expanded row shows the full trace.
+          const [firstLine] = (getValue<string>() || '').split('\n');
+          return firstLine.length > MAX_LENGTH
+            ? `${firstLine.substring(0, MAX_LENGTH - 3)}...`
+            : firstLine;
         },
         meta: { width: '70%' },
       },
