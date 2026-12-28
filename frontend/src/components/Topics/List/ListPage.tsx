@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { clusterTopicNewRelativePath } from 'lib/paths';
-import { PER_PAGE } from 'lib/constants';
+import { getPerPage } from 'lib/perPage';
 import ClusterContext from 'components/contexts/ClusterContext';
 import Search from 'components/common/Search/Search';
 import { ActionButton } from 'components/common/ActionComponent';
@@ -37,7 +37,7 @@ const ListPage: React.FC = () => {
   // Set the search params to the url based on the localStorage value
   React.useEffect(() => {
     if (!searchParams.has('perPage')) {
-      searchParams.set('perPage', String(PER_PAGE));
+      searchParams.set('perPage', String(getPerPage(searchParams)));
     }
     if (
       !!localStorage.getItem('hideInternalTopics') &&
