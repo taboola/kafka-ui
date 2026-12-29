@@ -51,6 +51,7 @@ const Config: React.FC = () => {
     handleSubmit,
     control,
     reset,
+    watch,
     formState: { isDirty, isSubmitting, isValid, errors, defaultValues },
   } = useForm<FormValues>({
     mode: 'onChange',
@@ -60,12 +61,16 @@ const Config: React.FC = () => {
     },
   });
 
+  // Without this, typing over a selection (two changes at once) does not set isDirty.
+  watch('config');
+
   // Sorting changes only the view: the sorted text becomes the new clean state.
+  // A config that arrives from the server does not replace unsaved edits.
   React.useEffect(() => {
-    if (config) {
+    if (config && !isDirty) {
       reset({ config: toText(config, sorted) });
     }
-  }, [config, sorted, reset]);
+  }, [config, sorted, isDirty, reset]);
 
   // Undo stops at the clean state and does not go back to the text before it.
   const aceRef = React.useRef<AceEditor | null>(null);
