@@ -69,7 +69,11 @@ const Select = <T extends object>(
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') setShowOptions(false);
+    if (e.key === 'Escape' && showOptions) {
+      setShowOptions(false);
+      // The option with the focus goes away.
+      selectContainerRef.current?.querySelector('ul')?.focus();
+    }
     if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
     e.preventDefault();
     if (!showOptions) {

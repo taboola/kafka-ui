@@ -10,6 +10,7 @@ import type {
 } from '@tanstack/react-table';
 import {
   flexRender,
+  functionalUpdate,
   getCoreRowModel,
   getExpandedRowModel,
   getFacetedRowModel,
@@ -271,6 +272,26 @@ function Table<TData>({
     },
   });
 
+  // Live data can shrink below the open page: show the last page then, not an empty one.
+  const lastPageIndex = table.getPageCount() - 1;
+  if (
+    !serverSideProcessing &&
+    lastPageIndex >= 0 &&
+    table.getState().pagination.pageIndex > lastPageIndex
+  ) {
+    const pagination = {
+      ...table.getState().pagination,
+      pageIndex: lastPageIndex,
+    };
+    table.setOptions((prev) => ({
+      ...prev,
+      state: { ...prev.state, pagination },
+      // "Previous" must count from the page on the screen, not from the one in the URL.
+      onPaginationChange: (updater) =>
+        prev.onPaginationChange?.(() => functionalUpdate(updater, pagination)),
+    }));
+  }
+
   useEffect(() => {
     ctx?.setTable(table);
   }, [table]);
@@ -296,7 +317,7 @@ function Table<TData>({
     }
   }, [table.getState().columnFilters]);
 
-  const { pageIndex, pageSize } = table.getState().pagination;
+  const { pageSize } = table.getState().pagination;
   const hasPages = table.getPageCount() > 1;
   // Also when all rows fit on one big page: the user must be able to go back.
   const hasPagination =
@@ -497,60 +518,56 @@ function Table<TData>({
       </S.TableWrapper>
       {hasPagination && (
         <S.Pagination>
-          <S.Pages>
-            {hasPages && (
-              <>
-                <Button
-                  buttonType="secondary"
-                  buttonSize="M"
-                  onClick={() => table.setPageIndex(0)}
-                  disabled={!table.getCanPreviousPage()}
-                >
-                  ⇤
-                </Button>
-                <Button
-                  buttonType="secondary"
-                  buttonSize="M"
-                  onClick={() => table.previousPage()}
-                  disabled={!table.getCanPreviousPage()}
-                >
-                  ← Previous
-                </Button>
-                <Button
-                  buttonType="secondary"
-                  buttonSize="M"
-                  onClick={() => table.nextPage()}
-                  disabled={!table.getCanNextPage()}
-                >
-                  Next →
-                </Button>
-                <Button
-                  buttonType="secondary"
-                  buttonSize="M"
-                  onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                  disabled={!table.getCanNextPage()}
-                >
-                  ⇥
-                </Button>
+          <S.Pages style={hasPages ? undefined : { visibility: 'hidden' }}>
+            <Button
+              buttonType="secondary"
+              buttonSize="M"
+              onClick={() => table.setPageIndex(0)}
+              disabled={!table.getCanPreviousPage()}
+            >
+              ⇤
+            </Button>
+            <Button
+              buttonType="secondary"
+              buttonSize="M"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+            >
+              ← Previous
+            </Button>
+            <Button
+              buttonType="secondary"
+              buttonSize="M"
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
+            >
+              Next →
+            </Button>
+            <Button
+              buttonType="secondary"
+              buttonSize="M"
+              onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+              disabled={!table.getCanNextPage()}
+            >
+              ⇥
+            </Button>
 
-                <S.GoToPage>
-                  <span>Go to page:</span>
-                  <Input
-                    type="number"
-                    positiveOnly
-                    key={pageSize}
-                    defaultValue={pageIndex + 1}
-                    inputSize="M"
-                    max={table.getPageCount()}
-                    min={1}
-                    onChange={({ target: { value } }) => {
-                      const index = value ? Number(value) - 1 : 0;
-                      table.setPageIndex(index);
-                    }}
-                  />
-                </S.GoToPage>
-              </>
-            )}
+            <S.GoToPage>
+              <span>Go to page:</span>
+              <Input
+                type="number"
+                positiveOnly
+                key={pageSize}
+                defaultValue={table.getState().pagination.pageIndex + 1}
+                inputSize="M"
+                max={table.getPageCount()}
+                min={1}
+                onChange={({ target: { value } }) => {
+                  const index = value ? Number(value) - 1 : 0;
+                  table.setPageIndex(index);
+                }}
+              />
+            </S.GoToPage>
           </S.Pages>
           <S.PageInfo>
             <Select
@@ -567,7 +584,8 @@ function Table<TData>({
               }))}
             />
             <span>
-              Page {pageIndex + 1} of {table.getPageCount()}{' '}
+              Page {table.getState().pagination.pageIndex + 1} of{' '}
+              {table.getPageCount()}{' '}
             </span>
           </S.PageInfo>
         </S.Pagination>
