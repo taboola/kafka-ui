@@ -203,6 +203,11 @@ export const Table = styled.table(
   width: 100%;
   font-variant-numeric: tabular-nums;
 
+  /* A list that is open in a cell makes the row tall: keep the other cells at its top. */
+  tr:has(td button[aria-expanded='true']) > td {
+    vertical-align: top;
+  }
+
   td {
     border-bottom: 1px ${table.td.borderTop} solid;
     font-size: 13px;

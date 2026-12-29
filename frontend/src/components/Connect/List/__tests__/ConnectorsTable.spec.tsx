@@ -80,6 +80,21 @@ describe('Connectors table', () => {
     expect(screen.queryByText('t.a')).not.toBeInTheDocument();
   });
 
+  it('sorts by the topic that is shown', () => {
+    (useConnectors as jest.Mock).mockReturnValue({
+      isSuccess: true,
+      data: [
+        { ...connectors[0], name: 'z', topics: ['t.z', 't.m'] },
+        { ...connectors[0], name: 'b', topics: ['t.b'] },
+        { ...connectors[0], name: 'a', topics: ['t.y', 't.a'] },
+      ],
+    });
+    renderPage('?sortBy=topics&sortDirection=asc');
+    expect(
+      screen.getAllByRole('link', { name: /^t\./ }).map((l) => l.textContent)
+    ).toEqual(['t.a', 't.b', 't.m']);
+  });
+
   it('shows the short plugin name with the full one as a title', () => {
     renderPage();
     expect(screen.getByText('ManySourceConnector')).toHaveAttribute(

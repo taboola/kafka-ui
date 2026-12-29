@@ -286,7 +286,11 @@ function Table<TData>({
     }
 
     return colSizes;
-  }, [table.getState().columnSizingInfo, table.getState().columnSizing]);
+  }, [
+    table.getState().columnSizingInfo,
+    table.getState().columnSizing,
+    columnVisibility,
+  ]);
 
   useEffect(() => {
     if (onFilterRows) {
