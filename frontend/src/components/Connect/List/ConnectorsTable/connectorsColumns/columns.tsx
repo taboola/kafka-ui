@@ -4,6 +4,7 @@ import BreakableTextCell from 'components/common/NewTable/BreakableTextCell';
 import { TagCell } from 'components/common/NewTable';
 
 import { KafkaConnectLinkCell } from './cells/KafkaConnectLinkCell';
+import PluginCell, { getShortClassName } from './cells/PluginCell';
 import TopicsCell from './cells/TopicsCell';
 import RunningTasksCell, {
   getRunningTasksCountText,
@@ -36,8 +37,15 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     header: 'Plugin',
     accessorKey: 'connectorClass',
-    cell: BreakableTextCell,
-    meta: { filterVariant: 'multi-select' },
+    cell: PluginCell,
+    sortingFn: (a, b) =>
+      getShortClassName(a.original.connectorClass).localeCompare(
+        getShortClassName(b.original.connectorClass)
+      ),
+    meta: {
+      filterVariant: 'multi-select',
+      csvFn: (row) => row.connectorClass ?? '',
+    },
     filterFn: 'arrIncludesSome',
     enableResizing: true,
   },
@@ -52,6 +60,7 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
     },
     filterFn: 'arrIncludesSome',
     enableResizing: true,
+    size: 300,
   },
   {
     header: 'Status',
