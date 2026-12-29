@@ -21,7 +21,7 @@ public class InternalClusterState {
   private MetricsCollectionErrorDTO lastError;
   private Integer topicCount;
   private Integer brokerCount;
-  private Integer knownBrokerCount;
+  private List<Integer> offlineBrokerIds;
   private Integer activeControllers;
   private Integer onlinePartitionCount;
   private Integer offlinePartitionCount;
@@ -46,7 +46,7 @@ public class InternalClusterState {
         .orElse(null);
     topicCount = (int) statistics.topicDescriptions().count();
     brokerCount = statistics.getClusterDescription().getNodes().size();
-    knownBrokerCount = countKnownBrokers(
+    offlineBrokerIds = findOfflineBrokerIds(
         statistics.getClusterDescription().getNodes(), statistics.topicDescriptions());
     activeControllers = getActiveControllers(statistics);
     version = statistics.getVersion();
@@ -95,14 +95,17 @@ public class InternalClusterState {
   }
 
   // Kafka does not list an offline broker, but its id stays in the replicas of its partitions.
-  // An offline broker without replicas is not counted.
-  static int countKnownBrokers(Collection<Node> onlineNodes, Stream<TopicDescription> topics) {
-    return (int) Stream.concat(
-            onlineNodes.stream(),
-            topics.flatMap(t -> t.partitions().stream()).flatMap(p -> p.replicas().stream()))
+  // An offline broker without replicas is not found.
+  static List<Integer> findOfflineBrokerIds(Collection<Node> onlineNodes, Stream<TopicDescription> topics) {
+    var onlineIds = onlineNodes.stream().map(Node::id).collect(Collectors.toSet());
+    return topics
+        .flatMap(t -> t.partitions().stream())
+        .flatMap(p -> p.replicas().stream())
         .map(Node::id)
+        .filter(id -> !onlineIds.contains(id))
         .distinct()
-        .count();
+        .sorted()
+        .toList();
   }
 
   @Nullable

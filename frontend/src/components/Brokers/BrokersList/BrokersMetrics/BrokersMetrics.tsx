@@ -6,7 +6,7 @@ import * as S from './BrokersMetrics.styled';
 
 type BrokersMetricsProps = {
   brokerCount: number | undefined;
-  knownBrokerCount: number | undefined;
+  offlineBrokerIds: number[] | undefined;
   inSyncReplicasCount: number | undefined;
   outOfSyncReplicasCount: number | undefined;
   offlinePartitionCount: number | undefined;
@@ -19,7 +19,7 @@ type BrokersMetricsProps = {
 
 export const BrokersMetrics = ({
   brokerCount,
-  knownBrokerCount,
+  offlineBrokerIds = [],
   version,
   activeControllers,
   outOfSyncReplicasCount,
@@ -33,10 +33,7 @@ export const BrokersMetrics = ({
   const areAllInSync = inSyncReplicasCount && replicas === inSyncReplicasCount;
   const partitionIsOffline = offlinePartitionCount && offlinePartitionCount > 0;
 
-  const isBrokerOffline =
-    brokerCount !== undefined &&
-    knownBrokerCount !== undefined &&
-    brokerCount < knownBrokerCount;
+  const offlineCount = offlineBrokerIds.length;
 
   const isActiveControllerUnKnown = typeof activeControllers === 'undefined';
 
@@ -47,14 +44,19 @@ export const BrokersMetrics = ({
           label="Brokers Online"
           title="An offline broker is counted only while it holds partition replicas"
           isAlert
-          alertType={isBrokerOffline ? 'error' : 'success'}
+          alertType={offlineCount ? 'error' : 'success'}
         >
-          {isBrokerOffline ? (
+          {offlineCount ? (
             <Metrics.RedText>{brokerCount}</Metrics.RedText>
           ) : (
             brokerCount
           )}
-          <Metrics.LightText>{` of ${knownBrokerCount ?? brokerCount ?? 0}`}</Metrics.LightText>
+          <Metrics.LightText>{` of ${(brokerCount ?? 0) + offlineCount}`}</Metrics.LightText>
+          {!!offlineCount && (
+            <Metrics.LightText>
+              {` (ID ${offlineBrokerIds.join(', ')} offline)`}
+            </Metrics.LightText>
+          )}
         </Metrics.Indicator>
 
         <Metrics.Indicator
