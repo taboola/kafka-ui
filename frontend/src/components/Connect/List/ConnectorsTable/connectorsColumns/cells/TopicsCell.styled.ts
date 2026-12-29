@@ -20,7 +20,7 @@ export const PluginName = styled.span`
 export const FirstLine = styled.div`
   display: flex;
   flex: 0 0 100%;
-  align-items: center;
+  align-items: baseline;
   gap: 4px;
 
   & > * {
@@ -52,6 +52,11 @@ export const TagsWrapper = styled(FitColumn)<{ $isExpanded: boolean }>`
 
     button {
       flex: none;
+      color: ${theme.link.color};
+
+      &[aria-expanded='true'] {
+        border-color: currentColor;
+      }
     }
   `}
 `;
