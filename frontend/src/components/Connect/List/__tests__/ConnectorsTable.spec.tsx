@@ -120,7 +120,7 @@ describe('Connectors table', () => {
     ).not.toBeInTheDocument();
     await openMenu();
     expect(
-      screen.getByRole('menuitemcheckbox', { name: 'Type' })
+      screen.getByRole('menuitemcheckbox', { name: 'Type (filter is on)' })
     ).toHaveAttribute('aria-disabled', 'true');
   });
 });

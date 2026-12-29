@@ -5,6 +5,8 @@ import { Link, useParams } from 'react-router-dom';
 import { clusterConsumerGroupDetailsPath } from 'lib/paths';
 import { MultiLineChipTag } from 'components/common/Tag/Tag.styled';
 
+import { FitColumn } from './TopicsCell.styled';
+
 const ConsumerGroupCell = ({ row }: CellContext<FullConnectorInfo, string>) => {
   const { consumer } = row.original;
   const { clusterName } = useParams<{ clusterName: string }>();
@@ -19,9 +21,11 @@ const ConsumerGroupCell = ({ row }: CellContext<FullConnectorInfo, string>) => {
   );
 
   return (
-    <MultiLineChipTag color="gray">
-      <Link to={toConsumerGroupDetails}>{consumer}</Link>
-    </MultiLineChipTag>
+    <FitColumn>
+      <MultiLineChipTag color="gray" title={consumer}>
+        <Link to={toConsumerGroupDetails}>{consumer}</Link>
+      </MultiLineChipTag>
+    </FitColumn>
   );
 };
 

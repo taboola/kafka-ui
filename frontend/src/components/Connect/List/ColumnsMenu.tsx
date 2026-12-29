@@ -77,7 +77,6 @@ const ColumnsMenu: React.FC<ReturnType<typeof useColumnVisibility>> = ({
           type="checkbox"
           checked={visibility[id]}
           disabled={isFiltered(id)}
-          title={isFiltered(id) ? 'Clear its filter to hide it' : undefined}
           onClick={(e) => {
             // eslint-disable-next-line no-param-reassign
             e.keepOpen = true;
@@ -86,6 +85,7 @@ const ColumnsMenu: React.FC<ReturnType<typeof useColumnVisibility>> = ({
         >
           <S.Checkbox checked={visibility[id]} />
           {COLUMNS[id]}
+          {isFiltered(id) && ' (filter is on)'}
         </MenuItem>
       ))}
     </Dropdown>
