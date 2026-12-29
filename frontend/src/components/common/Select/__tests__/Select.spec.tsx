@@ -57,8 +57,9 @@ describe('Custom Select', () => {
 
       await userEvent.keyboard('{Enter}');
       expect(screen.getAllByRole('option')).toHaveLength(3);
-      await userEvent.keyboard('{Escape}');
+      await userEvent.keyboard('{ArrowDown}{Escape}');
       expect(getOption()).toBeInTheDocument();
+      expect(getListbox()).toHaveFocus();
     });
 
     it('trying to select disabled option does not trigger change', async () => {

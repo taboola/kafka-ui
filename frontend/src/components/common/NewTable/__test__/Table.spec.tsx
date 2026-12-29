@@ -310,11 +310,17 @@ describe('Table', () => {
         expect(goToPage).toHaveValue(2);
         expect(screen.getByText('ipsum')).toBeInTheDocument();
       });
-      it('does not update page on Go To page change if page is out of range', async () => {
+      it('shows the last page on Go To page change if page is out of range', async () => {
         const goToPage = getGoToPageInput();
         await userEvent.type(goToPage, '5');
         expect(goToPage).toHaveValue(15);
-        expect(screen.getByText('No rows found')).toBeInTheDocument();
+        expect(screen.getByText('sit')).toBeInTheDocument();
+
+        // "Previous" goes one page back from the page on the screen.
+        await userEvent.click(
+          screen.getByRole('button', { name: '← Previous' })
+        );
+        expect(screen.getByText('dolor')).toBeInTheDocument();
       });
       it('does not update page on Go To page change if page is not a number', async () => {
         const goToPage = getGoToPageInput();
