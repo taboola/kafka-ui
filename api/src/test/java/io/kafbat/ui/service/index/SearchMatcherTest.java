@@ -23,6 +23,8 @@ class SearchMatcherTest {
       "ORDERS,            orders.v1,      true",
       "logs-\\d{4}$,       logs-2026,      true",
       "logs-\\d{4}$,       logs-26,        false",
+      "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}, app-0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f, true",
+      "(ab){2}$,          abab,           true",
       // plain text with regex characters is still found
       "a+b,               User:a+b,       true",
       // not a valid regex: plain text
@@ -40,7 +42,13 @@ class SearchMatcherTest {
       assertThat(SearchMatcher.of("((a{1000}){1000}){1000}").test("a")).isFalse();
       assertThat(SearchMatcher.of("(a{1,99999999999999999999}){9,}").test("a")).isFalse();
       assertThat(SearchMatcher.of("(".repeat(100_000)).test("a")).isFalse();
+      assertThat(SearchMatcher.of("(?:(?:a{99}){99}){99}").test("a".repeat(249))).isFalse();
     });
+  }
+
+  @Test
+  void ignoresSpacesAroundTheQuery() {
+    assertThat(SearchMatcher.of(" ^orders ").test("orders.v1")).isTrue();
   }
 
   @Test
