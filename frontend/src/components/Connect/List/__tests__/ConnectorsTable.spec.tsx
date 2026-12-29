@@ -70,7 +70,13 @@ describe('Connectors table', () => {
     expect(screen.getByText('t.b')).toBeInTheDocument();
     expect(screen.getByText('t.c')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Show less' }));
+    // The button stays above the list, where the user clicked to open it.
+    const showLess = screen.getByRole('button', { name: 'Show less' });
+    expect(showLess.compareDocumentPosition(screen.getByText('t.b'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+
+    await userEvent.click(showLess);
     expect(screen.queryByText('t.b')).not.toBeInTheDocument();
   });
 

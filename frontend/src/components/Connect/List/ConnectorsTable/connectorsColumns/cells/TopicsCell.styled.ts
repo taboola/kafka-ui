@@ -17,9 +17,20 @@ export const PluginName = styled.span`
   text-overflow: ellipsis;
 `;
 
+export const FirstLine = styled.div`
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: 4px;
+
+  & > * {
+    min-width: 0;
+  }
+`;
+
 export const TagsWrapper = styled(FitColumn)<{ $isExpanded: boolean }>`
   ${({ theme, $isExpanded }) => css`
-    flex-wrap: ${$isExpanded ? 'wrap' : 'nowrap'};
+    flex-wrap: wrap;
     align-items: center;
     gap: 2px 4px;
 
