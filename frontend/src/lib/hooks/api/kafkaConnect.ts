@@ -190,7 +190,9 @@ export function useUpdateConnectorConfig(props: UseConnectorProps) {
   return useMutation({
     mutationFn: (requestBody: Connector['config']) =>
       api.setConnectorConfig({ ...props, requestBody }),
-    onSuccess: () => {
+    onSuccess: (_, requestBody) => {
+      // The editor must not go back to the old config while the new one loads.
+      client.setQueryData([...connectorKey(props), 'config'], requestBody);
       showSuccessAlert({
         message: `Config successfully updated.`,
       });
