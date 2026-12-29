@@ -36,7 +36,7 @@ class InternalClusterStateTest {
   }
 
   @Test
-  void countsAnOfflineBrokerThatStillHoldsReplicas() {
+  void findsAnOfflineBrokerThatStillHoldsReplicas() {
     var online = new Node(1, "kafka1", 9092);
     var alsoOnline = new Node(2, "kafka2", 9092);
     var offline = new Node(3, "", -1);
@@ -44,7 +44,8 @@ class InternalClusterStateTest {
         new TopicPartitionInfo(0, online, List.of(online, offline), List.of(online)),
         new TopicPartitionInfo(1, null, List.of(offline), List.of())));
 
-    assertThat(InternalClusterState.countKnownBrokers(List.of(online, alsoOnline), Stream.of(topic))).isEqualTo(3);
-    assertThat(InternalClusterState.countKnownBrokers(List.of(online, alsoOnline), Stream.empty())).isEqualTo(2);
+    assertThat(InternalClusterState.findOfflineBrokerIds(List.of(online, alsoOnline), Stream.of(topic)))
+        .containsExactly(3);
+    assertThat(InternalClusterState.findOfflineBrokerIds(List.of(online, alsoOnline), Stream.empty())).isEmpty();
   }
 }
