@@ -28,23 +28,29 @@ const TopicsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
   const sorted = sortTopics(topics, column.getFilterValue() as string[]);
   const moreCount = topics.length - 1;
 
+  const renderTopic = (t: string) => (
+    <MultiLineTag key={t} color="green" title={t}>
+      <Link to={clusterTopicPath(clusterName, t)}>{t}</Link>
+    </MultiLineTag>
+  );
+
   return (
     <S.TagsWrapper $isExpanded={isExpanded}>
-      {(isExpanded ? sorted : sorted.slice(0, 1)).map((t) => (
-        <MultiLineTag key={t} color="green" title={t}>
-          <Link to={clusterTopicPath(clusterName, t)}>{t}</Link>
-        </MultiLineTag>
-      ))}
-      {moreCount > 0 && (
-        <Button
-          buttonType="text"
-          buttonSize="S"
-          aria-expanded={isExpanded}
-          onClick={() => setIsExpanded(!isExpanded)}
-        >
-          {isExpanded ? 'Show less' : `+${moreCount} more`}
-        </Button>
-      )}
+      {/* The button stays next to the first topic: same place to open and to close. */}
+      <S.FirstLine>
+        {sorted.slice(0, 1).map(renderTopic)}
+        {moreCount > 0 && (
+          <Button
+            buttonType={isExpanded ? 'secondary' : 'text'}
+            buttonSize="S"
+            aria-expanded={isExpanded}
+            onClick={() => setIsExpanded(!isExpanded)}
+          >
+            {isExpanded ? 'Show less' : `+${moreCount} more`}
+          </Button>
+        )}
+      </S.FirstLine>
+      {isExpanded && sorted.slice(1).map(renderTopic)}
     </S.TagsWrapper>
   );
 };
