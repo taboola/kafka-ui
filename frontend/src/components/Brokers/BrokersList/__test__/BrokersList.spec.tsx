@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, WithRoute } from 'lib/testHelpers';
-import { screen, waitFor } from '@testing-library/dom';
+import { screen, waitFor, within } from '@testing-library/dom';
 import { clusterBrokerPath, clusterBrokersPath } from 'lib/paths';
 import BrokersList from 'components/Brokers/BrokersList/BrokersList';
 import userEvent from '@testing-library/user-event';
@@ -98,6 +98,17 @@ describe('BrokersList Component', () => {
         expect(screen.getByText('of 4')).toBeInTheDocument();
         expect(screen.getByText('(IDs 3, 5 offline)')).toBeInTheDocument();
         expect(screen.getByText('2')).toBeInTheDocument();
+      });
+      it('does not look healthy when the server cannot reach the cluster', async () => {
+        (useClusterStats as jest.Mock).mockImplementation(() => ({
+          data: { ...clusterStatsPayload, brokerCount: 0 },
+        }));
+        renderComponent();
+        const cell = screen.getByText('Brokers Online').parentElement;
+        expect(cell).toHaveTextContent(/^Brokers Online\s*0$/);
+        expect(within(cell!).getByRole('circle')).toHaveStyle(
+          `fill: ${theme.circularAlert.color.error}`
+        );
       });
       it('shows only the first 3 offline ids, all of them on hover', async () => {
         (useClusterStats as jest.Mock).mockImplementation(() => ({

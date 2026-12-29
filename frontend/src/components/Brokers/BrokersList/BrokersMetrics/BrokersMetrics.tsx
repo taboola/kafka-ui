@@ -36,6 +36,8 @@ export const BrokersMetrics = ({
   const partitionIsOffline = offlinePartitionCount && offlinePartitionCount > 0;
 
   const offlineCount = offlineBrokerIds.length;
+  // 0 brokers: the server cannot reach the cluster.
+  const hasOffline = brokerCount === 0 || offlineCount > 0;
   const shownIds = offlineBrokerIds.slice(0, MAX_SHOWN_IDS).join(', ');
   const moreCount = offlineCount - MAX_SHOWN_IDS;
 
@@ -47,15 +49,17 @@ export const BrokersMetrics = ({
         <Metrics.Indicator
           label="Brokers Online"
           title="An offline broker is counted only while it holds partition replicas"
-          isAlert
-          alertType={offlineCount ? 'error' : 'success'}
+          isAlert={brokerCount !== undefined}
+          alertType={hasOffline ? 'error' : 'success'}
         >
-          {offlineCount ? (
+          {hasOffline ? (
             <Metrics.RedText>{brokerCount}</Metrics.RedText>
           ) : (
             brokerCount
           )}
-          <Metrics.LightText>{` of ${(brokerCount ?? 0) + offlineCount}`}</Metrics.LightText>
+          {!!brokerCount && (
+            <Metrics.LightText>{` of ${brokerCount + offlineCount}`}</Metrics.LightText>
+          )}
           {!!offlineCount && (
             <Metrics.LightText
               title={`Offline broker IDs: ${offlineBrokerIds.join(', ')}`}
