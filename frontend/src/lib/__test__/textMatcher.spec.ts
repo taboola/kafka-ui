@@ -23,6 +23,11 @@ describe('textMatcher', () => {
     expect(match('orders')).toBe(false);
   });
 
+  it('finds plain text that has regular expression characters', () => {
+    expect(textMatcher('a+b')('User:a+b')).toBe(true);
+    expect(textMatcher('db?ssl')('jdbc:x://h/db?ssl=true')).toBe(true);
+  });
+
   it('does not match a missing value', () => {
     expect(textMatcher('a')(undefined)).toBe(false);
   });

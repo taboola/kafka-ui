@@ -1,14 +1,15 @@
 // Case-insensitive search for lists filtered in the browser.
-// A query that is a valid regular expression is used as one (e.g. `^orders\.`, `v[12]$`);
-// any other query is plain text.
+// Same rule as SearchMatcher.java on the server: a value matches if it contains the query, or if
+// the query is a valid regular expression that finds something in it (e.g. `^orders\.`, `v[12]$`).
 export const textMatcher = (query: string): ((value?: string) => boolean) => {
   const q = query.trim();
   if (!q) return () => true;
+  const lower = q.toLowerCase();
+  const contains = (value: string) => value.toLowerCase().includes(lower);
   try {
     const re = new RegExp(q, 'i');
-    return (value) => !!value && re.test(value);
+    return (value) => !!value && (contains(value) || re.test(value));
   } catch {
-    const lower = q.toLowerCase();
-    return (value) => !!value && value.toLowerCase().includes(lower);
+    return (value) => !!value && contains(value);
   }
 };
