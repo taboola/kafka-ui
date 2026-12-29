@@ -54,7 +54,7 @@ export const BrokersMetrics = ({
           <Metrics.LightText>{` of ${(brokerCount ?? 0) + offlineCount}`}</Metrics.LightText>
           {!!offlineCount && (
             <Metrics.LightText>
-              {` (ID ${offlineBrokerIds.join(', ')} offline)`}
+              {` (ID\u00a0${offlineBrokerIds.join(', ')}\u00a0offline)`}
             </Metrics.LightText>
           )}
         </Metrics.Indicator>
