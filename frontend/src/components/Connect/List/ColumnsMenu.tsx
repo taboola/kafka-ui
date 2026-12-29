@@ -4,10 +4,11 @@ import { MenuItem } from '@szhsin/react-menu';
 import { VisibilityState } from '@tanstack/react-table';
 import { Button } from 'components/common/Button/Button';
 import { Dropdown } from 'components/common/Dropdown';
+import { useLocalStorage } from 'lib/hooks/useLocalStorage';
 
 import * as S from './ColumnsMenu.styled';
 
-const STORAGE_KEY = 'connectorsHiddenColumns';
+const NONE: string[] = [];
 
 // Column id -> label. "Name" is not here: it always stays.
 const COLUMNS = {
@@ -21,18 +22,9 @@ const COLUMNS = {
 };
 const COLUMN_IDS = Object.keys(COLUMNS) as (keyof typeof COLUMNS)[];
 
-const readHidden = (): string[] => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-};
-
 export const useColumnVisibility = () => {
   const [searchParams] = useSearchParams();
-  const [hidden, setHidden] = React.useState(readHidden);
+  const [hidden, setHidden] = useLocalStorage('connectorsHiddenColumns', NONE);
 
   // A column with an active filter stays: without it, missing rows have no visible reason.
   const isFiltered = (id: string) => !!searchParams.get(id);
@@ -42,13 +34,10 @@ export const useColumnVisibility = () => {
     visibility[id] = isFiltered(id) || !hidden.includes(id);
   });
 
-  const toggle = (id: string) => {
-    const next = hidden.includes(id)
-      ? hidden.filter((h) => h !== id)
-      : [...hidden, id];
-    setHidden(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  };
+  const toggle = (id: string) =>
+    setHidden(
+      hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id]
+    );
 
   return { visibility, toggle, isFiltered };
 };

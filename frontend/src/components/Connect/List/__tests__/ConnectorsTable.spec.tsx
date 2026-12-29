@@ -131,7 +131,7 @@ describe('Connectors table', () => {
   });
 
   it('keeps a column that has an active filter', async () => {
-    localStorage.setItem('connectorsHiddenColumns', '["type"]');
+    localStorage.setItem('kafbat-ui-connectorsHiddenColumns', '["type"]');
     renderPage('?type=SINK');
     expect(
       screen.getByRole('columnheader', { name: /^Type/ })
