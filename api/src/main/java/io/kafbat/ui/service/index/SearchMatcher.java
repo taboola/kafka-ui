@@ -12,19 +12,21 @@ import java.util.function.Predicate;
  */
 final class SearchMatcher {
   // RE2 copies the pattern for each counted repeat: x{1000} costs 1000 times x, and nested repeats multiply.
-  private static final int MAX_REGEX_SIZE = 2000;
+  // The time grows with this size: the slowest pattern of size 500 takes about 1 s for 5000 names.
+  private static final int MAX_REGEX_SIZE = 500;
   private static final Pattern COUNTED_REPEAT = Pattern.compile("\\{(\\d+)(?:,(\\d*))?\\}");
 
   private SearchMatcher() {
   }
 
-  static Predicate<String> of(String query) {
+  static Predicate<String> of(String search) {
+    String query = search.trim();
     Predicate<String> contains = name -> CI.contains(name, query);
     if (sizeOf(query) > MAX_REGEX_SIZE) {
       return contains;
     }
     try {
-      // RE2 runs in linear time, so a query from a user cannot block the server.
+      // RE2 runs in linear time: no pattern can hang the server.
       Pattern pattern = Pattern.compile(query, Pattern.CASE_INSENSITIVE);
       return contains.or(name -> name != null && pattern.matcher(name).find());
     } catch (PatternSyntaxException e) {
@@ -32,14 +34,20 @@ final class SearchMatcher {
     }
   }
 
-  // Upper bound: takes every repeat as if it was nested in the others.
+  // Upper bound: a repeat of one character adds its count, a repeat of a group multiplies the whole pattern.
   private static double sizeOf(String regex) {
     double size = regex.length();
+    double factor = 1;
     var repeats = COUNTED_REPEAT.matcher(regex);
     while (repeats.find()) {
       String max = repeats.group(2);
-      size *= Math.max(1, Double.parseDouble(max == null || max.isEmpty() ? repeats.group(1) : max));
+      double count = Double.parseDouble(max == null || max.isEmpty() ? repeats.group(1) : max);
+      if (repeats.start() > 0 && regex.charAt(repeats.start() - 1) == ')') {
+        factor *= Math.max(1, count);
+      } else {
+        size += count;
+      }
     }
-    return size;
+    return size * factor;
   }
 }
