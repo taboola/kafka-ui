@@ -3,16 +3,12 @@ import { screen } from '@testing-library/react';
 import { render, WithRoute } from 'lib/testHelpers';
 import Overview from 'components/Topics/Topic/Overview/Overview';
 import { theme } from 'theme/theme';
-import { CleanUpPolicy, Topic } from 'generated-sources';
+import { CleanUpPolicy, TopicDetails } from 'generated-sources';
 import ClusterContext from 'components/contexts/ClusterContext';
 import userEvent from '@testing-library/user-event';
 import { clusterTopicPath } from 'lib/paths';
 import { Replica } from 'components/Topics/Topic/Overview/Overview.styled';
-import {
-  useClearTopicMessages,
-  useTopicDetails,
-  useTopicRetention,
-} from 'lib/hooks/api/topics';
+import { useClearTopicMessages, useTopicDetails } from 'lib/hooks/api/topics';
 import {
   externalTopicPayload,
   internalTopicPayload,
@@ -31,7 +27,6 @@ const defaultContextValues = {
 
 jest.mock('lib/hooks/api/topics', () => ({
   useTopicDetails: jest.fn(),
-  useTopicRetention: jest.fn(),
   useClearTopicMessages: jest.fn(),
 }));
 
@@ -39,13 +34,9 @@ const clearTopicMessage = jest.fn();
 
 describe('Overview', () => {
   const renderComponent = (
-    topic: Topic = externalTopicPayload,
-    context = defaultContextValues,
-    retention: { ms?: string; bytes?: string } | undefined = undefined
+    topic: TopicDetails = externalTopicPayload,
+    context = defaultContextValues
   ) => {
-    (useTopicRetention as jest.Mock).mockImplementation(() => ({
-      data: retention,
-    }));
     (useTopicDetails as jest.Mock).mockImplementation(() => ({
       data: topic,
     }));
@@ -171,46 +162,41 @@ describe('Overview', () => {
   });
 
   describe('Retention', () => {
-    const topic = (cleanUpPolicy: CleanUpPolicy) => ({
-      ...externalTopicPayload,
-      cleanUpPolicy,
-    });
+    const renderRetention = (
+      cleanUpPolicy: CleanUpPolicy,
+      retentionMs: number,
+      retentionBytes: number
+    ) =>
+      renderComponent({
+        ...externalTopicPayload,
+        cleanUpPolicy,
+        retentionMs,
+        retentionBytes,
+      });
 
     it('shows time and size', () => {
-      renderComponent(topic(CleanUpPolicy.DELETE), defaultContextValues, {
-        ms: '259200000',
-        bytes: '1610612736',
-      });
+      renderRetention(CleanUpPolicy.DELETE, 259200000, 1610612736);
       expect(screen.getByText('3 days')).toBeInTheDocument();
       expect(screen.getByText('1.5 GB')).toBeInTheDocument();
       expect(screen.getByText('Retention per Partition')).toBeInTheDocument();
     });
 
     it('shows -1 as unlimited', () => {
-      renderComponent(topic(CleanUpPolicy.DELETE), defaultContextValues, {
-        ms: '-1',
-        bytes: '-1',
-      });
+      renderRetention(CleanUpPolicy.COMPACT_DELETE, -1, -1);
       expect(screen.getByText('Unlimited')).toBeInTheDocument();
     });
 
     it('shows only the limit that is set', () => {
-      renderComponent(topic(CleanUpPolicy.DELETE), defaultContextValues, {
-        ms: '-1',
-        bytes: '1073741824',
-      });
+      renderRetention(CleanUpPolicy.DELETE, -1, 1073741824);
       expect(screen.getByText('1 GB')).toBeInTheDocument();
       expect(screen.queryByText('or')).not.toBeInTheDocument();
       expect(screen.queryByText('Unlimited')).not.toBeInTheDocument();
     });
 
     it('is hidden for a compacted topic and when the config is not known', () => {
-      renderComponent(topic(CleanUpPolicy.COMPACT), defaultContextValues, {
-        ms: '259200000',
-        bytes: '-1',
-      });
-      expect(screen.queryByText(/^Retention/)).not.toBeInTheDocument();
-      renderComponent(topic(CleanUpPolicy.DELETE));
+      renderRetention(CleanUpPolicy.COMPACT, 259200000, -1);
+      // The server sends 0 when the user is not allowed to see the config.
+      renderRetention(CleanUpPolicy.UNKNOWN, 0, 0);
       expect(screen.queryByText(/^Retention/)).not.toBeInTheDocument();
     });
   });

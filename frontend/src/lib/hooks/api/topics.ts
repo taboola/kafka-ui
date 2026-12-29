@@ -51,8 +51,6 @@ export const topicKeys = {
     [...topicKeys.all(clusterName), topicName] as const,
   config: (props: GetTopicDetailsRequest) =>
     [...topicKeys.details(props), 'config'] as const,
-  retention: (props: GetTopicDetailsRequest) =>
-    [...topicKeys.details(props), 'retention'] as const,
   schema: (props: GetTopicDetailsRequest) =>
     [...topicKeys.details(props), 'schema'] as const,
   consumerGroups: (props: GetTopicDetailsRequest) =>
@@ -84,19 +82,6 @@ export function useTopicDetails(
     queryKey: topicKeys.details(props),
     queryFn: () => apiFetch(() => api.getTopicDetails(props)),
     ...queryOptions,
-  });
-}
-// Kafka can allow a user to see a topic but not its config. Then there is no
-// retention to show, and the page must still work: no error, no suspense.
-export function useTopicRetention(props: GetTopicDetailsRequest) {
-  return useQuery({
-    queryKey: topicKeys.retention(props),
-    queryFn: async () => {
-      const configs = await api.getTopicConfigs(props).catch(() => []);
-      const valueOf = (name: string) =>
-        configs.find((config) => config.name === name)?.value;
-      return { ms: valueOf('retention.ms'), bytes: valueOf('retention.bytes') };
-    },
   });
 }
 export function useTopicConfig(
