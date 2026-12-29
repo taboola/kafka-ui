@@ -9,6 +9,7 @@ import Table, {
 } from 'components/common/NewTable';
 import { TableProvider } from 'components/common/NewTable/Provider';
 import { screen } from '@testing-library/dom';
+import { cleanup } from '@testing-library/react';
 import { ColumnDef, Row } from '@tanstack/react-table';
 import userEvent from '@testing-library/user-event';
 import { formatTimestamp } from 'lib/dateTimeHelpers';
@@ -243,6 +244,52 @@ describe('Table', () => {
       expect(screen.getByText('lorem')).toBeInTheDocument();
     });
 
+    describe('Rows per page', () => {
+      const manyRows = Array.from({ length: 60 }, (_, i) => ({
+        ...data[0],
+        text: `row ${i + 1}`,
+      }));
+      const picker = () =>
+        screen.getByRole('listbox', { name: 'Rows per page' });
+      const pick = async (option: string) => {
+        await userEvent.click(picker());
+        await userEvent.click(screen.getByRole('option', { name: option }));
+      };
+
+      beforeEach(() => localStorage.clear());
+
+      it('is hidden when the smallest page holds all rows', () => {
+        renderComponent();
+        expect(
+          screen.queryByRole('listbox', { name: 'Rows per page' })
+        ).not.toBeInTheDocument();
+      });
+
+      it('goes to the first page, stays visible, and is remembered', async () => {
+        renderComponent({
+          path: '?page=2',
+          data: manyRows,
+        });
+        expect(screen.getByText('row 26')).toBeInTheDocument();
+
+        await pick('100 per page');
+        expect(screen.getByText('row 1')).toBeInTheDocument();
+        expect(screen.getByText('row 60')).toBeInTheDocument();
+        expect(picker()).toHaveTextContent('100 per page');
+
+        cleanup();
+        renderComponent({ data: manyRows });
+        expect(screen.getByText('row 60')).toBeInTheDocument();
+      });
+
+      it('prefers the URL over the remembered size', () => {
+        localStorage.setItem('perPage', '100');
+        renderComponent({ path: '?perPage=50', data: manyRows });
+        expect(screen.getByText('row 50')).toBeInTheDocument();
+        expect(screen.queryByText('row 51')).not.toBeInTheDocument();
+      });
+    });
+
     describe('Go To page', () => {
       const getGoToPageInput = () =>
         screen.getByRole('spinbutton', { name: 'Go to page:' });
@@ -263,11 +310,17 @@ describe('Table', () => {
         expect(goToPage).toHaveValue(2);
         expect(screen.getByText('ipsum')).toBeInTheDocument();
       });
-      it('does not update page on Go To page change if page is out of range', async () => {
+      it('shows the last page on Go To page change if page is out of range', async () => {
         const goToPage = getGoToPageInput();
         await userEvent.type(goToPage, '5');
         expect(goToPage).toHaveValue(15);
-        expect(screen.getByText('No rows found')).toBeInTheDocument();
+        expect(screen.getByText('sit')).toBeInTheDocument();
+
+        // "Previous" goes one page back from the page on the screen.
+        await userEvent.click(
+          screen.getByRole('button', { name: '← Previous' })
+        );
+        expect(screen.getByText('dolor')).toBeInTheDocument();
       });
       it('does not update page on Go To page change if page is not a number', async () => {
         const goToPage = getGoToPageInput();

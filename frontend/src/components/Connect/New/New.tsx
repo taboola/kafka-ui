@@ -10,7 +10,7 @@ import {
   ClusterNameRoute,
 } from 'lib/paths';
 import yup from 'lib/yupExtended';
-import Editor from 'components/common/Editor/Editor';
+import ConfigEditor from 'components/Connect/ConfigEditor/ConfigEditor';
 import Select from 'components/common/Select/Select';
 import { FormError } from 'components/common/Input/Input.styled';
 import Input from 'components/common/Input/Input';
@@ -147,7 +147,12 @@ const New: React.FC = () => {
             control={control}
             name="config"
             render={({ field }) => (
-              <Editor {...field} readOnly={isSubmitting} ref={null} />
+              <ConfigEditor
+                {...field}
+                readOnly={isSubmitting}
+                ref={null}
+                minLines={18}
+              />
             )}
           />
           <FormError>

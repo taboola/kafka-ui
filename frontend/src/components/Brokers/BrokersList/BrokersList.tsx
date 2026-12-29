@@ -34,6 +34,7 @@ const BrokersList: React.FC = () => {
 
   const {
     brokerCount,
+    offlineBrokerIds,
     activeControllers,
     onlinePartitionCount,
     offlinePartitionCount,
@@ -79,6 +80,7 @@ const BrokersList: React.FC = () => {
 
             <BrokersMetrics
               brokerCount={brokerCount}
+              offlineBrokerIds={offlineBrokerIds}
               inSyncReplicasCount={inSyncReplicasCount}
               outOfSyncReplicasCount={outOfSyncReplicasCount}
               version={version}

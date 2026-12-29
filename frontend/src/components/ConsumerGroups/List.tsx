@@ -12,7 +12,8 @@ import { clusterConsumerGroupDetailsPath, ClusterNameRoute } from 'lib/paths';
 import { ColumnDef } from '@tanstack/react-table';
 import Table, { LinkCell, TagCell } from 'components/common/NewTable';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CONSUMER_GROUP_STATE_TOOLTIPS, PER_PAGE } from 'lib/constants';
+import { CONSUMER_GROUP_STATE_TOOLTIPS } from 'lib/constants';
+import { getPerPage } from 'lib/perPage';
 import { useConsumerGroups } from 'lib/hooks/api/consumers';
 import Tooltip from 'components/common/Tooltip/Tooltip';
 import ResourcePageHeading from 'components/common/ResourcePageHeading/ResourcePageHeading';
@@ -47,7 +48,7 @@ const List = () => {
   const consumerGroups = useConsumerGroups({
     ...params,
     page: Number(searchParams.get('page') || 1),
-    perPage: Number(searchParams.get('perPage') || PER_PAGE),
+    perPage: getPerPage(searchParams),
     state: searchParams
       .get(ConsumerGroupOrdering.STATE)
       ?.split(',') as ConsumerGroupState[],
@@ -158,7 +159,7 @@ const List = () => {
       <ControlPanelWrapper hasInput>
         <Search
           key={clusterName}
-          placeholder="Search by Consumer Group ID"
+          placeholder={`Search by Consumer Group ID${isFtsEnabled ? '' : ' (regex)'}`}
           extraActions={<Fts resourceName="consumer_groups" />}
         />
         <RefreshRateSelect storageKey="consumer-groups-refresh-rate" />

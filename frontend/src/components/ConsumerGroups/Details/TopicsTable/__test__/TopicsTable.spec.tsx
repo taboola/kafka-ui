@@ -6,7 +6,10 @@ import { TopicsTable } from 'components/ConsumerGroups/Details/TopicsTable/Topic
 import { render, WithRoute } from 'lib/testHelpers';
 import { ConsumerGroupTopicPartition } from 'generated-sources';
 import { consumerGroupPayload } from 'lib/fixtures/consumerGroups';
-import { getConsumerGroupTopicsTableColumns } from 'components/ConsumerGroups/Details/TopicsTable/lib/utils';
+import {
+  getConsumerGroupTopicsTableColumns,
+  getConsumerGroupTopicsTableData,
+} from 'components/ConsumerGroups/Details/TopicsTable/lib/utils';
 import ClusterContext, {
   initialValue,
 } from 'components/contexts/ClusterContext';
@@ -138,5 +141,82 @@ describe('Consumer lag CSV export', () => {
         lagTrend: 'none',
       })
     ).toBe('N/A');
+  });
+});
+
+describe('Live lag updates with only topics with lag', () => {
+  const Page = ({ lags }: { lags: Record<string, number> }) => (
+    <ClusterContext.Provider value={initialValue}>
+      <WithRoute path={clusterConsumerGroupDetailsPath()}>
+        <TopicsTable
+          partitions={Object.keys(lags).map((topic) => ({
+            topic,
+            partition: 0,
+            consumerLag: 1,
+          }))}
+          topicsLagInfo={{ lags, trends: {} }}
+          partitionsLagInfo={{ lags: {}, trends: {} }}
+        />
+      </WithRoute>
+    </ClusterContext.Provider>
+  );
+  const path = clusterConsumerGroupDetailsPath('c', 'g');
+
+  it('keeps the same topic open when the topic above it goes away', () => {
+    const { rerender } = render(<Page lags={{ a: 1, b: 1, c: 1 }} />, {
+      initialEntries: [`${path}?onlyWithLag=true`],
+    });
+    const rowOf = (name: string) =>
+      screen.getByRole('link', { name }).closest('tr') as HTMLElement;
+    fireEvent.click(
+      within(rowOf('b')).getByRole('button', { name: 'Expand row' })
+    );
+    rerender(<Page lags={{ a: 0, b: 1, c: 1 }} />);
+    expect(screen.queryByRole('link', { name: 'a' })).not.toBeInTheDocument();
+    expect(
+      within(rowOf('b').nextElementSibling as HTMLElement).getByRole('table')
+    ).toBeInTheDocument();
+    expect(rowOf('c').nextElementSibling).toBeNull();
+  });
+
+  it('shows the last page when the open page goes away', () => {
+    const lags = Object.fromEntries(
+      Array.from({ length: 26 }, (_, i) => [`t${i}`, 1])
+    );
+    const { rerender } = render(<Page lags={lags} />, {
+      initialEntries: [`${path}?onlyWithLag=true&page=2`],
+    });
+    expect(screen.getByRole('link', { name: 't25' })).toBeInTheDocument();
+    rerender(<Page lags={{ ...lags, t25: 0 }} />);
+    expect(screen.getByRole('link', { name: 't0' })).toBeInTheDocument();
+    expect(screen.queryByText('No topics with lag')).not.toBeInTheDocument();
+  });
+});
+
+describe('Only topics with lag', () => {
+  const rows = (onlyWithLag: boolean) =>
+    getConsumerGroupTopicsTableData({
+      partitions: [
+        { topic: 'behind', partition: 0, consumerLag: 5 },
+        { topic: 'caught-up', partition: 0, consumerLag: 0 },
+        { topic: 'unknown', partition: 0 },
+        { topic: 'partly-unknown', partition: 0, consumerLag: 0 },
+        { topic: 'partly-unknown', partition: 1 },
+        { topic: 'behind-by-live-lag', partition: 0, consumerLag: 0 },
+      ],
+      searchQuery: '',
+      onlyWithLag,
+      lags: { 'behind-by-live-lag': 3, 'caught-up': 0 },
+      lagTrends: {},
+    }).map(({ topicName, consumerLag }) => [topicName, consumerLag]);
+
+  it('hides only the topics with a known lag of 0', () => {
+    expect(rows(true)).toEqual([
+      ['behind', 5],
+      ['unknown', 'N/A'],
+      ['partly-unknown', 0],
+      ['behind-by-live-lag', 3],
+    ]);
+    expect(rows(false)).toHaveLength(5);
   });
 });

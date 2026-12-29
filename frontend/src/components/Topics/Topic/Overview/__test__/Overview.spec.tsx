@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { render, WithRoute } from 'lib/testHelpers';
 import Overview from 'components/Topics/Topic/Overview/Overview';
 import { theme } from 'theme/theme';
-import { CleanUpPolicy, Topic } from 'generated-sources';
+import { CleanUpPolicy, TopicDetails } from 'generated-sources';
 import ClusterContext from 'components/contexts/ClusterContext';
 import userEvent from '@testing-library/user-event';
 import { clusterTopicPath } from 'lib/paths';
@@ -34,7 +34,7 @@ const clearTopicMessage = jest.fn();
 
 describe('Overview', () => {
   const renderComponent = (
-    topic: Topic = externalTopicPayload,
+    topic: TopicDetails = externalTopicPayload,
     context = defaultContextValues
   ) => {
     (useTopicDetails as jest.Mock).mockImplementation(() => ({
@@ -158,6 +158,46 @@ describe('Overview', () => {
         cleanUpPolicy: CleanUpPolicy.COMPACT,
       });
       expect(screen.getByLabelText('Dropdown Toggle')).toBeDisabled();
+    });
+  });
+
+  describe('Retention', () => {
+    const renderRetention = (
+      cleanUpPolicy: CleanUpPolicy,
+      retentionMs: number,
+      retentionBytes: number
+    ) =>
+      renderComponent({
+        ...externalTopicPayload,
+        cleanUpPolicy,
+        retentionMs,
+        retentionBytes,
+      });
+
+    it('shows time and size', () => {
+      renderRetention(CleanUpPolicy.DELETE, 259200000, 1610612736);
+      expect(screen.getByText('3 days')).toBeInTheDocument();
+      expect(screen.getByText('1.5 GB')).toBeInTheDocument();
+      expect(screen.getByText('Retention per Partition')).toBeInTheDocument();
+    });
+
+    it('shows -1 as unlimited', () => {
+      renderRetention(CleanUpPolicy.COMPACT_DELETE, -1, -1);
+      expect(screen.getByText('Unlimited')).toBeInTheDocument();
+    });
+
+    it('shows only the limit that is set', () => {
+      renderRetention(CleanUpPolicy.DELETE, -1, 1073741824);
+      expect(screen.getByText('1 GB')).toBeInTheDocument();
+      expect(screen.queryByText('or')).not.toBeInTheDocument();
+      expect(screen.queryByText('Unlimited')).not.toBeInTheDocument();
+    });
+
+    it('is hidden for a compacted topic and when the config is not known', () => {
+      renderRetention(CleanUpPolicy.COMPACT, 259200000, -1);
+      // The server sends 0 when the user is not allowed to see the config.
+      renderRetention(CleanUpPolicy.UNKNOWN, 0, 0);
+      expect(screen.queryByText(/^Retention/)).not.toBeInTheDocument();
     });
   });
 });

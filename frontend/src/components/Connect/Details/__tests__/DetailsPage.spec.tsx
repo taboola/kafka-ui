@@ -1,7 +1,13 @@
 import React from 'react';
 import { render, WithRoute } from 'lib/testHelpers';
-import { clusterConnectConnectorPath, getNonExactPath } from 'lib/paths';
-import { screen } from '@testing-library/dom';
+import {
+  clusterConnectConnectorConfigPath,
+  clusterConnectConnectorPath,
+  getNonExactPath,
+} from 'lib/paths';
+import { fireEvent, screen } from '@testing-library/react';
+import { Link } from 'react-router-dom';
+import { useConnector, useConnectorTasks } from 'lib/hooks/api/kafkaConnect';
 import DetailsPage from 'components/Connect/Details/DetailsPage';
 
 const DetailsCompText = {
@@ -20,12 +26,17 @@ jest.mock('components/Connect/Details/Tasks/Tasks', () => () => (
 ));
 
 jest.mock('components/Connect/Details/Config/Config', () => () => (
-  <div>{DetailsCompText.config}</div>
+  <input aria-label={DetailsCompText.config} />
 ));
 
 jest.mock('components/Connect/Details/Actions/Actions', () => () => (
   <div>{DetailsCompText.actions}</div>
 ));
+
+jest.mock('lib/hooks/api/kafkaConnect', () => ({
+  useConnector: jest.fn(),
+  useConnectorTasks: jest.fn(),
+}));
 
 describe('Details Page', () => {
   const clusterName = 'my-cluster';
@@ -37,10 +48,26 @@ describe('Details Page', () => {
     connectorName
   );
 
+  beforeEach(() => {
+    (useConnector as jest.Mock).mockReturnValue({ isSuccess: true });
+    (useConnectorTasks as jest.Mock).mockReturnValue({ isSuccess: true });
+  });
+
   const renderComponent = (path: string = defaultPath) =>
     render(
       <WithRoute path={getNonExactPath(clusterConnectConnectorPath())}>
-        <DetailsPage />
+        <>
+          <DetailsPage />
+          <Link
+            to={clusterConnectConnectorConfigPath(
+              clusterName,
+              connectName,
+              'other'
+            )}
+          >
+            Other connector
+          </Link>
+        </>
       </WithRoute>,
       { initialEntries: [path] }
     );
@@ -48,5 +75,17 @@ describe('Details Page', () => {
   it('renders actions', () => {
     renderComponent();
     expect(screen.getByText(DetailsCompText.actions));
+  });
+
+  it('does not carry unsaved config edits over to another connector', () => {
+    renderComponent(
+      clusterConnectConnectorConfigPath(clusterName, connectName, connectorName)
+    );
+    const editor = () => screen.getByLabelText(DetailsCompText.config);
+    fireEvent.change(editor(), { target: { value: 'draft' } });
+    expect(editor()).toHaveValue('draft');
+
+    fireEvent.click(screen.getByText('Other connector'));
+    expect(editor()).toHaveValue('');
   });
 });

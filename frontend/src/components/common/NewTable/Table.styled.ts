@@ -203,6 +203,11 @@ export const Table = styled.table(
   width: 100%;
   font-variant-numeric: tabular-nums;
 
+  /* A list that is open in a cell makes the row tall: keep the other cells at its top. */
+  tr:has(td button[aria-expanded='true']) > td {
+    vertical-align: top;
+  }
+
   td {
     border-bottom: 1px ${table.td.borderTop} solid;
     font-size: 13px;
@@ -281,6 +286,13 @@ export const PageInfo = styled.div`
   white-space: nowrap;
   margin-left: 16px;
   color: ${({ theme }) => theme.table.pagination.info};
+
+  /* the pager is at the page bottom, so its list opens up */
+  & ul ul {
+    top: auto;
+    bottom: 100%;
+    margin: 0 0 4px;
+  }
 `;
 
 export const Ellipsis = styled.div`

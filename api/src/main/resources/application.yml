@@ -1,6 +1,11 @@
 auth:
   type: DISABLED
 
+server:
+  netty:
+    # The lag request has the ids of all consumer groups on the page: up to 200, up to 255 characters each.
+    max-initial-line-length: 64KB
+
 management:
   endpoint:
     info:

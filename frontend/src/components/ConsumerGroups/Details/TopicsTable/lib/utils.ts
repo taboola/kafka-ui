@@ -7,28 +7,31 @@ import { textMatcher } from 'lib/textMatcher';
 
 import { ConsumerGroupTopicsTableRow } from './types';
 
-const getConsumerLagByTopic = (partitions: ConsumerGroupTopicPartition[]) =>
-  partitions.reduce<Record<string, number[]>>(
-    (acc, p) => ({
-      ...acc,
-      [p.topic]: [...(acc[p.topic] ?? []), p.consumerLag ?? 0],
-    }),
-    {}
-  );
+const getConsumerLagByTopic = (partitions: ConsumerGroupTopicPartition[]) => {
+  const lags: Record<string, (number | undefined)[]> = {};
+  partitions.forEach((p) => {
+    (lags[p.topic] ??= []).push(p.consumerLag);
+  });
+  return lags;
+};
 
-const calculateConsumerLag = (lags: number[]) => {
-  const nonNullLags = lags.filter((x) => x != null);
+const isKnown = (lag: number | undefined): lag is number => lag != null;
+
+const calculateConsumerLag = (lags: (number | undefined)[]) => {
+  const nonNullLags = lags.filter(isKnown);
   return nonNullLags.length === 0 ? NA : nonNullLags.reduce((a, v) => a + v, 0);
 };
 
 export const getConsumerGroupTopicsTableData = ({
   partitions = [],
   searchQuery,
+  onlyWithLag = false,
   lagTrends,
   lags,
 }: {
   partitions: ConsumerGroupTopicPartition[];
   searchQuery: string;
+  onlyWithLag?: boolean;
   lagTrends: Record<string, LagTrend>;
   lags: Record<string, number | undefined> | undefined;
 }): ConsumerGroupTopicsTableRow[] => {
@@ -42,7 +45,12 @@ export const getConsumerGroupTopicsTableData = ({
       topicName: topic,
       consumerLag: lags?.[topic] ?? calculateConsumerLag(partitionLags),
       lagTrend: lagTrends?.[topic] ?? 'none',
-    }));
+    }))
+    .filter(
+      // A topic with an unknown lag stays: it can be behind.
+      ({ topicName, consumerLag }) =>
+        !onlyWithLag || consumerLag !== 0 || !grouped[topicName].every(isKnown)
+    );
 };
 
 export const getConsumerGroupTopicsTableColumns = () => {

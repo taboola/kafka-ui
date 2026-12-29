@@ -10,6 +10,7 @@ import type {
 } from '@tanstack/react-table';
 import {
   flexRender,
+  functionalUpdate,
   getCoreRowModel,
   getExpandedRowModel,
   getFacetedRowModel,
@@ -20,9 +21,10 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { PER_PAGE } from 'lib/constants';
+import { getPerPage, PER_PAGE_OPTIONS, savePerPage } from 'lib/perPage';
 import { Button } from 'components/common/Button/Button';
 import Input from 'components/common/Input/Input';
+import Select from 'components/common/Select/Select';
 
 import * as S from './Table.styled';
 import updateSortingState from './utils/updateSortingState';
@@ -86,11 +88,10 @@ type UpdaterFn<T> = (previousState: T) => T;
 
 const getPaginationFromSearchParams = (searchParams: URLSearchParams) => {
   const page = searchParams.get('page');
-  const perPage = searchParams.get('perPage');
   const pageIndex = page ? Number(page) - 1 : 0;
   return {
     pageIndex,
-    pageSize: Number(perPage || PER_PAGE),
+    pageSize: getPerPage(searchParams),
   };
 };
 
@@ -122,6 +123,7 @@ const getSortingFromSearchParams = (searchParams: URLSearchParams) => {
  * 2. Pagination
  *    - pagination enabled by default.
  *    - use `perPage` search param to manage default page size.
+ *      Without it, the last size that the user picked under any table is used.
  *    - use `page` search param to manage default page index.
  *    - use `pageCount` prop to set the total number of pages only in case of server side processing.
  *
@@ -270,6 +272,26 @@ function Table<TData>({
     },
   });
 
+  // Live data can shrink below the open page: show the last page then, not an empty one.
+  const lastPageIndex = table.getPageCount() - 1;
+  if (
+    !serverSideProcessing &&
+    lastPageIndex >= 0 &&
+    table.getState().pagination.pageIndex > lastPageIndex
+  ) {
+    const pagination = {
+      ...table.getState().pagination,
+      pageIndex: lastPageIndex,
+    };
+    table.setOptions((prev) => ({
+      ...prev,
+      state: { ...prev.state, pagination },
+      // "Previous" must count from the page on the screen, not from the one in the URL.
+      onPaginationChange: (updater) =>
+        prev.onPaginationChange?.(() => functionalUpdate(updater, pagination)),
+    }));
+  }
+
   useEffect(() => {
     ctx?.setTable(table);
   }, [table]);
@@ -285,7 +307,11 @@ function Table<TData>({
     }
 
     return colSizes;
-  }, [table.getState().columnSizingInfo, table.getState().columnSizing]);
+  }, [
+    table.getState().columnSizingInfo,
+    table.getState().columnSizing,
+    columnVisibility,
+  ]);
 
   useEffect(() => {
     if (onFilterRows) {
@@ -294,6 +320,17 @@ function Table<TData>({
       onFilterRows(filteredData);
     }
   }, [table.getState().columnFilters]);
+
+  const { pageSize } = table.getState().pagination;
+  const hasPages = table.getPageCount() > 1;
+  // Also when all rows fit on one big page: the user must be able to go back.
+  const hasPagination =
+    hasPages || table.getRowModel().rows.length > PER_PAGE_OPTIONS[0];
+
+  const onPerPageChange = (perPage: number) => {
+    savePerPage(perPage);
+    table.setPagination({ pageIndex: 0, pageSize: perPage });
+  };
 
   const handleRowClick = (row: Row<TData>) => (e: React.MouseEvent) => {
     // If row selection is enabled do not handle row click.
@@ -483,9 +520,9 @@ function Table<TData>({
           </tbody>
         </S.Table>
       </S.TableWrapper>
-      {table.getPageCount() > 1 && (
+      {hasPagination && (
         <S.Pagination>
-          <S.Pages>
+          <S.Pages style={hasPages ? undefined : { visibility: 'hidden' }}>
             <Button
               buttonType="secondary"
               buttonSize="M"
@@ -524,6 +561,7 @@ function Table<TData>({
               <Input
                 type="number"
                 positiveOnly
+                key={pageSize}
                 defaultValue={table.getState().pagination.pageIndex + 1}
                 inputSize="M"
                 max={table.getPageCount()}
@@ -536,6 +574,19 @@ function Table<TData>({
             </S.GoToPage>
           </S.Pages>
           <S.PageInfo>
+            <Select
+              id="selectRowsPerPage"
+              aria-label="Rows per page"
+              selectSize="M"
+              minWidth="130px"
+              value={pageSize}
+              placeholder={`${pageSize} per page`}
+              onChange={onPerPageChange}
+              options={PER_PAGE_OPTIONS.map((n) => ({
+                value: n,
+                label: `${n} per page`,
+              }))}
+            />
             <span>
               Page {table.getState().pagination.pageIndex + 1} of{' '}
               {table.getPageCount()}{' '}

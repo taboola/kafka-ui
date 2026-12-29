@@ -1,16 +1,29 @@
 import { showAlert, showSuccessAlert } from 'lib/errorHandling';
 
+// navigator.clipboard exists only on HTTPS and localhost.
+const copyWithoutClipboardApi = (text: string) => {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  const copied = document.execCommand?.('copy') ?? false;
+  area.remove();
+  return copied;
+};
+
 const useDataSaver = (
   subject: string,
   data: Record<string, string> | string
 ) => {
   const copyToClipboard = () => {
-    if (navigator.clipboard) {
-      const str =
-        typeof data === 'string'
-          ? String(data)
-          : JSON.stringify(data, null, '\t');
-      navigator.clipboard.writeText(str);
+    const str =
+      typeof data === 'string'
+        ? String(data)
+        : JSON.stringify(data, null, '\t');
+    if (navigator.clipboard || copyWithoutClipboardApi(str)) {
+      navigator.clipboard?.writeText(str);
       showSuccessAlert({
         id: subject,
         title: '',

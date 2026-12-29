@@ -17,3 +17,20 @@ export const ConnectEditWarningMessageStyled = styled.div`
   padding: 8px;
   margin-bottom: 16px;
 `;
+
+export const SortSwitchStyled = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+
+  & > label {
+    display: flex;
+    align-items: center;
+  }
+
+  & > label:has(:disabled),
+  & > span {
+    color: ${({ theme }) => theme.metrics.indicator.lightTextColor};
+  }
+`;

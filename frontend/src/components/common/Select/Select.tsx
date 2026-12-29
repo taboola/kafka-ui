@@ -52,7 +52,7 @@ const Select = <T extends object>(
     if (!disabled) setShowOptions(!showOptions);
   };
 
-  const selectContainerRef = useRef(null);
+  const selectContainerRef = useRef<HTMLDivElement>(null);
   const clickOutsideHandler = () => setShowOptions(false);
   useClickOutside(selectContainerRef, clickOutsideHandler);
 
@@ -68,6 +68,36 @@ const Select = <T extends object>(
     }
   };
 
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && showOptions) {
+      setShowOptions(false);
+      // The option with the focus goes away.
+      selectContainerRef.current?.querySelector('ul')?.focus();
+    }
+    if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    e.preventDefault();
+    if (!showOptions) {
+      showOptionsHandler();
+    } else if (e.key.startsWith('Arrow')) {
+      const items = Array.from(
+        selectContainerRef.current?.querySelectorAll<HTMLElement>('ul ul li') ??
+          []
+      );
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const next = items.indexOf(document.activeElement as HTMLElement) + step;
+      items[Math.min(items.length - 1, Math.max(0, next))]?.focus();
+    }
+  };
+
+  const onOptionKeyDown =
+    (option: SelectOption<T>) => (e: React.KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      e.stopPropagation();
+      updateSelectedOption(option);
+      selectContainerRef.current?.querySelector('ul')?.focus();
+    };
+
   const displayedOption = options.find(
     (option) => option.value === (defaultValue || selectedOption)
   );
@@ -80,13 +110,19 @@ const Select = <T extends object>(
     : placeholder;
 
   return (
-    <div ref={selectContainerRef}>
+    <div
+      ref={selectContainerRef}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setShowOptions(false);
+      }}
+    >
       <S.Select
         role="listbox"
         selectSize={selectSize}
         disabled={disabled}
         onClick={showOptionsHandler}
-        onKeyDown={showOptionsHandler}
+        onKeyDown={onKeyDown}
+        aria-expanded={showOptions}
         isThemeMode={isThemeMode}
         ref={ref}
         tabIndex={0}
@@ -109,6 +145,8 @@ const Select = <T extends object>(
                 key={option.value.toString()}
                 disabled={option.disabled}
                 onClick={() => updateSelectedOption(option)}
+                onKeyDown={onOptionKeyDown(option)}
+                aria-selected={option.value === selectedOption}
                 tabIndex={0}
                 role="option"
               >

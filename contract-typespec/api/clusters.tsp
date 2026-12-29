@@ -74,6 +74,10 @@ model ClusterMetrics {
 
 model ClusterStats {
   brokerCount?: int32;
+
+  @doc("Ids of offline brokers that still hold partition replicas.")
+  offlineBrokerIds?: int32[];
+
   #deprecated "Unused"
   zooKeeperStatus?: int32;
 

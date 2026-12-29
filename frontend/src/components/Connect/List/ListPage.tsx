@@ -12,6 +12,7 @@ import { FilteredConnectorsProvider } from 'components/Connect/model/FilteredCon
 import ErrorPage from 'components/ErrorPage/ErrorPage';
 
 import * as S from './ListPage.styled';
+import ColumnsMenu, { useColumnVisibility } from './ColumnsMenu';
 import { ConnectorsTable } from './ConnectorsTable/ConnectorsTable';
 import ConnectorsStatistics from './Statistics/Statistics';
 
@@ -20,6 +21,7 @@ const emptyConnectors: FullConnectorInfo[] = [];
 const ListPage: React.FC = () => {
   const { clusterName } = useAppParams<ClusterNameRoute>();
   const [searchParams] = useSearchParams();
+  const columns = useColumnVisibility();
   const { isFtsEnabled } = useFts('connects');
   const {
     data: connectors = emptyConnectors,
@@ -38,9 +40,10 @@ const ListPage: React.FC = () => {
       <S.Search hasInput>
         <Search
           key={clusterName}
-          placeholder="Search by Connect Name, Status or Type"
+          placeholder={`Search by Connect Name, Status or Type${isFtsEnabled ? '' : ' (regex)'}`}
           extraActions={<Fts resourceName="connects" />}
         />
+        <ColumnsMenu {...columns} />
       </S.Search>
 
       {isLoadingConnectors && <PageLoader offsetY={370} />}
@@ -54,7 +57,12 @@ const ListPage: React.FC = () => {
         />
       )}
 
-      {isSuccess && <ConnectorsTable connectors={connectors} />}
+      {isSuccess && (
+        <ConnectorsTable
+          connectors={connectors}
+          columnVisibility={columns.visibility}
+        />
+      )}
     </FilteredConnectorsProvider>
   );
 };

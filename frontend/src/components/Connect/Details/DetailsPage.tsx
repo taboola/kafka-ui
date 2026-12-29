@@ -109,7 +109,10 @@ const DetailsPage: React.FC = () => {
           <Route index element={<Tasks />} />
           <Route
             path={clusterConnectConnectorConfigRelativePath}
-            element={<Config />}
+            // The key drops unsaved edits when the page changes to another connector.
+            element={
+              <Config key={`${clusterName}/${connectName}/${connectorName}`} />
+            }
           />
           <Route
             path={clusterConnectConnectorTopicsRelativePath}

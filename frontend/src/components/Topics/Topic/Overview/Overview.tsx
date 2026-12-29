@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Partition, Replica } from 'generated-sources';
+import { CleanUpPolicy, Partition, Replica } from 'generated-sources';
 import BytesFormatted from 'components/common/BytesFormatted/BytesFormatted';
 import Table from 'components/common/NewTable';
 import * as Metrics from 'components/common/Metrics';
@@ -7,6 +7,7 @@ import { Tag } from 'components/common/Tag/Tag.styled';
 import { RouteParamsClusterTopic } from 'lib/paths';
 import useAppParams from 'lib/hooks/useAppParams';
 import { useTopicDetails } from 'lib/hooks/api/topics';
+import { formatDuration } from 'components/common/DurationFormatted/utils';
 import { ColumnDef } from '@tanstack/react-table';
 
 import * as S from './Overview.styled';
@@ -15,6 +16,14 @@ import ActionsCell from './ActionsCell';
 const Overview: React.FC = () => {
   const { clusterName, topicName } = useAppParams<RouteParamsClusterTopic>();
   const { data } = useTopicDetails({ clusterName, topicName });
+  const { retentionMs = -1, retentionBytes = -1 } = data ?? {};
+  // Kafka does not use retention for a topic that is only compacted.
+  // The policy is unknown when the user is not allowed to see the topic config.
+  const hasRetention =
+    data?.cleanUpPolicy === CleanUpPolicy.DELETE ||
+    data?.cleanUpPolicy === CleanUpPolicy.COMPACT_DELETE;
+  const hasTimeLimit = retentionMs >= 0;
+  const hasSizeLimit = retentionBytes >= 0;
 
   const messageCount = React.useMemo(
     () =>
@@ -139,6 +148,21 @@ const Overview: React.FC = () => {
           <Metrics.Indicator label="Clean Up Policy">
             <Tag color="gray">{data?.cleanUpPolicy || 'Unknown'}</Tag>
           </Metrics.Indicator>
+          {hasRetention && (
+            <Metrics.Indicator
+              label={hasSizeLimit ? 'Retention per Partition' : 'Retention'}
+              title={`retention.ms = ${retentionMs}, retention.bytes = ${retentionBytes} (per partition)`}
+            >
+              {hasTimeLimit && <div>{formatDuration(retentionMs)}</div>}
+              {hasSizeLimit && (
+                <div>
+                  {hasTimeLimit && <Metrics.LightText>or </Metrics.LightText>}
+                  <BytesFormatted value={retentionBytes} precision={1} />
+                </div>
+              )}
+              {!hasTimeLimit && !hasSizeLimit && 'Unlimited'}
+            </Metrics.Indicator>
+          )}
           <Metrics.Indicator label="Message Count">
             {messageCount}
           </Metrics.Indicator>
