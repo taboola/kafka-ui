@@ -57,6 +57,7 @@ export const TopicsTable = ({
   return (
     <Table
       getRowCanExpand={() => true}
+      setRowId={(row) => row.topicName}
       columns={columns}
       data={tableData}
       emptyMessage={emptyMessage}
