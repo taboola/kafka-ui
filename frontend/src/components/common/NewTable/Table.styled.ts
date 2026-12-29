@@ -192,6 +192,11 @@ export const Table = styled.table(
   ({ theme: { table } }) => `
   width: 100%;
 
+  /* A list that is open in a cell makes the row tall: keep the other cells at its top. */
+  tr:has(td button[aria-expanded='true']) > td {
+    vertical-align: top;
+  }
+
   td {
     border-top: 1px ${table.td.borderTop} solid;
     font-size: 14px;

@@ -5,7 +5,7 @@ import { TagCell } from 'components/common/NewTable';
 
 import { KafkaConnectLinkCell } from './cells/KafkaConnectLinkCell';
 import PluginCell, { getShortClassName } from './cells/PluginCell';
-import TopicsCell from './cells/TopicsCell';
+import TopicsCell, { sortTopics } from './cells/TopicsCell';
 import RunningTasksCell, {
   getRunningTasksCountText,
 } from './cells/RunningTasksCell';
@@ -17,14 +17,14 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     header: 'Name',
     accessorKey: 'name',
-    size: 205,
+    size: 185,
     cell: KafkaConnectLinkCell,
     enableResizing: true,
   },
   {
     header: 'Connect',
     accessorKey: 'connect',
-    size: 100,
+    size: 110,
     cell: BreakableTextCell,
     filterFn: 'includesSome',
     meta: { filterVariant: 'multi-select' },
@@ -40,7 +40,7 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     header: 'Plugin',
     accessorKey: 'connectorClass',
-    size: 165,
+    size: 178,
     cell: PluginCell,
     sortingFn: (a, b) =>
       getShortClassName(a.original.connectorClass).localeCompare(
@@ -56,8 +56,13 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     header: 'Topics',
     accessorKey: 'topics',
-    size: 195,
+    size: 205,
     cell: TopicsCell,
+    sortingFn: (a, b) => {
+      const [first = ''] = sortTopics(a.original.topics);
+      const [second = ''] = sortTopics(b.original.topics);
+      return first.localeCompare(second);
+    },
     enableColumnFilter: true,
     meta: {
       filterVariant: 'multi-select',
@@ -77,7 +82,7 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     header: 'Consumers',
     accessorKey: 'consumer',
-    size: 180,
+    size: 167,
     cell: ConsumerGroupCell,
     enableColumnFilter: true,
     meta: {
@@ -90,7 +95,7 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     id: 'running_task',
     accessorKey: 'tasksCount',
-    size: 115,
+    size: 118,
     header: 'Running Tasks',
     cell: RunningTasksCell,
     meta: { csvFn: (row) => getRunningTasksCountText(row).text },

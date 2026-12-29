@@ -12,6 +12,11 @@ export const FitColumn = styled.div`
   }
 `;
 
+export const PluginName = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
 export const TagsWrapper = styled(FitColumn)<{ $isExpanded: boolean }>`
   ${({ theme, $isExpanded }) => css`
     flex-wrap: ${$isExpanded ? 'wrap' : 'nowrap'};

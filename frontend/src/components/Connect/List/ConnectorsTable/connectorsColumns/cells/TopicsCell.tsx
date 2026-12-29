@@ -9,6 +9,14 @@ import useAppParams from 'lib/hooks/useAppParams';
 
 import * as S from './TopicsCell.styled';
 
+// Topics that match the column filter come first, so the closed cell shows why the row is here.
+export const sortTopics = (topics: string[] = [], filter: string[] = []) =>
+  [...topics].sort(
+    (a, b) =>
+      Number(filter.includes(b)) - Number(filter.includes(a)) ||
+      a.localeCompare(b)
+  );
+
 const TopicsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
   row,
   column,
@@ -17,13 +25,7 @@ const TopicsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
   const { clusterName } = useAppParams<ClusterNameRoute>();
   const [isExpanded, setIsExpanded] = React.useState(false);
 
-  // Topics that match the column filter come first, so the closed cell shows why the row is here.
-  const filter = (column.getFilterValue() ?? []) as string[];
-  const sorted = [...topics].sort(
-    (a, b) =>
-      Number(filter.includes(b)) - Number(filter.includes(a)) ||
-      a.localeCompare(b)
-  );
+  const sorted = sortTopics(topics, column.getFilterValue() as string[]);
   const moreCount = topics.length - 1;
 
   return (
