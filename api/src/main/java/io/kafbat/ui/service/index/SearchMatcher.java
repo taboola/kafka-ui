@@ -12,7 +12,7 @@ import java.util.function.Predicate;
  */
 final class SearchMatcher {
   // RE2 copies the pattern for each counted repeat: x{1000} costs 1000 times x, and nested repeats multiply.
-  // The time grows with this size: the slowest pattern of size 500 takes about 1 s for 5000 names.
+  // The time grows with this size: the slowest patterns of size 500 take some seconds for 5000 names.
   private static final int MAX_REGEX_SIZE = 500;
   private static final Pattern COUNTED_REPEAT = Pattern.compile("\\{(\\d+)(?:,(\\d*))?\\}");
 
@@ -34,7 +34,8 @@ final class SearchMatcher {
     }
   }
 
-  // Upper bound: a repeat of one character adds its count, a repeat of a group multiplies the whole pattern.
+  // Estimate: a repeat of one character adds its count, a repeat of a group multiplies the whole pattern.
+  // After \E the repeat can belong to a group or to another repeat: x{9}\Q\E{9} is x 81 times.
   private static double sizeOf(String regex) {
     double size = regex.length();
     double factor = 1;
@@ -42,7 +43,8 @@ final class SearchMatcher {
     while (repeats.find()) {
       String max = repeats.group(2);
       double count = Double.parseDouble(max == null || max.isEmpty() ? repeats.group(1) : max);
-      if (repeats.start() > 0 && regex.charAt(repeats.start() - 1) == ')') {
+      int start = repeats.start();
+      if (regex.startsWith(")", start - 1) || regex.startsWith("\\E", start - 2)) {
         factor *= Math.max(1, count);
       } else {
         size += count;

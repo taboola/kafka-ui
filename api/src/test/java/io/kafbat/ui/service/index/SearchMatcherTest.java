@@ -10,6 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SearchMatcherTest {
 
@@ -44,6 +45,14 @@ class SearchMatcherTest {
       assertThat(SearchMatcher.of("(".repeat(100_000)).test("a")).isFalse();
       assertThat(SearchMatcher.of("(?:(?:a{99}){99}){99}").test("a".repeat(249))).isFalse();
     });
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"a{0,40}\\Q\\E{0,40}", "(a?a?)\\Q\\E{0,400}"})
+  void repeatAfterEmptyQuoteCountsAsNested(String query) {
+    // too big for a regex, so only the plain text is found
+    assertThat(SearchMatcher.of(query).test("a")).isFalse();
+    assertThat(SearchMatcher.of(query).test(query)).isTrue();
   }
 
   @Test
