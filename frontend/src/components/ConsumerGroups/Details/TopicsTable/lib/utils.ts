@@ -7,14 +7,13 @@ import { textMatcher } from 'lib/textMatcher';
 
 import { ConsumerGroupTopicsTableRow } from './types';
 
-const getConsumerLagByTopic = (partitions: ConsumerGroupTopicPartition[]) =>
-  partitions.reduce<Record<string, (number | undefined)[]>>(
-    (acc, p) => ({
-      ...acc,
-      [p.topic]: [...(acc[p.topic] ?? []), p.consumerLag],
-    }),
-    {}
-  );
+const getConsumerLagByTopic = (partitions: ConsumerGroupTopicPartition[]) => {
+  const lags: Record<string, (number | undefined)[]> = {};
+  partitions.forEach((p) => {
+    (lags[p.topic] ??= []).push(p.consumerLag);
+  });
+  return lags;
+};
 
 const isKnown = (lag: number | undefined): lag is number => lag != null;
 
