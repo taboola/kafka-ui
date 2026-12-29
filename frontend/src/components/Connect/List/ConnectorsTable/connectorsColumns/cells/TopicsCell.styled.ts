@@ -28,6 +28,12 @@ export const TagsWrapper = styled(FitColumn)<{ $isExpanded: boolean }>`
       }
     }
 
+    /* An open list shows the full names. */
+    && a {
+      white-space: ${$isExpanded ? 'normal' : 'nowrap'};
+      word-break: break-word;
+    }
+
     button {
       flex: none;
     }
