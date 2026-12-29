@@ -97,8 +97,21 @@ describe('BrokersList Component', () => {
         }));
         renderComponent();
         expect(screen.getByText('of 4')).toBeInTheDocument();
-        expect(screen.getByText('(ID 3, 5 offline)')).toBeInTheDocument();
+        expect(screen.getByText('(IDs 3, 5 offline)')).toBeInTheDocument();
         expect(screen.getByText('2')).toBeInTheDocument();
+      });
+      it('shows only the first 3 offline ids, all of them on hover', async () => {
+        (useClusterStats as jest.Mock).mockImplementation(() => ({
+          data: {
+            ...clusterStatsPayload,
+            brokerCount: 2,
+            offlineBrokerIds: [3, 4, 5, 6, 7],
+          },
+        }));
+        renderComponent();
+        expect(
+          screen.getByText('(IDs 3, 4, 5 +2 more offline)')
+        ).toHaveAttribute('title', 'Offline broker IDs: 3, 4, 5, 6, 7');
       });
       it('shows warning when offlinePartitionCount > 0', async () => {
         (useClusterStats as jest.Mock).mockImplementation(() => ({

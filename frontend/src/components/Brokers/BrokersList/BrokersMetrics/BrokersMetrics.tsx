@@ -4,6 +4,8 @@ import { ControllerType } from 'generated-sources';
 
 import * as S from './BrokersMetrics.styled';
 
+const MAX_SHOWN_IDS = 3;
+
 type BrokersMetricsProps = {
   brokerCount: number | undefined;
   offlineBrokerIds: number[] | undefined;
@@ -34,6 +36,8 @@ export const BrokersMetrics = ({
   const partitionIsOffline = offlinePartitionCount && offlinePartitionCount > 0;
 
   const offlineCount = offlineBrokerIds.length;
+  const shownIds = offlineBrokerIds.slice(0, MAX_SHOWN_IDS).join(', ');
+  const moreCount = offlineCount - MAX_SHOWN_IDS;
 
   const isActiveControllerUnKnown = typeof activeControllers === 'undefined';
 
@@ -53,8 +57,10 @@ export const BrokersMetrics = ({
           )}
           <Metrics.LightText>{` of ${(brokerCount ?? 0) + offlineCount}`}</Metrics.LightText>
           {!!offlineCount && (
-            <Metrics.LightText>
-              {` (ID\u00a0${offlineBrokerIds.join(', ')}\u00a0offline)`}
+            <Metrics.LightText
+              title={`Offline broker IDs: ${offlineBrokerIds.join(', ')}`}
+            >
+              {` (${offlineCount > 1 ? 'IDs' : 'ID'}\u00a0${shownIds}${moreCount > 0 ? ` +${moreCount}\u00a0more` : ''}\u00a0offline)`}
             </Metrics.LightText>
           )}
         </Metrics.Indicator>
