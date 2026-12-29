@@ -12,6 +12,17 @@ import RunningTasksCell, {
 import ActionsCell from './cells/ActionsCell';
 import ConsumerGroupCell from './cells/ConsumerGroupCell';
 
+// The table sorts again on each render, so the first topic is worked out only once.
+const firstTopics = new WeakMap<FullConnectorInfo, string>();
+const firstTopicOf = (connector: FullConnectorInfo) => {
+  let first = firstTopics.get(connector);
+  if (first === undefined) {
+    [first = ''] = sortTopics(connector.topics);
+    firstTopics.set(connector, first);
+  }
+  return first;
+};
+
 // The sizes add up to the free width of a 1440 px window. A wider window stretches them.
 export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
@@ -58,11 +69,8 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
     accessorKey: 'topics',
     size: 205,
     cell: TopicsCell,
-    sortingFn: (a, b) => {
-      const [first = ''] = sortTopics(a.original.topics);
-      const [second = ''] = sortTopics(b.original.topics);
-      return first.localeCompare(second);
-    },
+    sortingFn: (a, b) =>
+      firstTopicOf(a.original).localeCompare(firstTopicOf(b.original)),
     enableColumnFilter: true,
     meta: {
       filterVariant: 'multi-select',
