@@ -12,16 +12,19 @@ import RunningTasksCell, {
 import ActionsCell from './cells/ActionsCell';
 import ConsumerGroupCell from './cells/ConsumerGroupCell';
 
+// The sizes add up to the free width of a 1440 px window. A wider window stretches them.
 export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     header: 'Name',
     accessorKey: 'name',
+    size: 205,
     cell: KafkaConnectLinkCell,
     enableResizing: true,
   },
   {
     header: 'Connect',
     accessorKey: 'connect',
+    size: 100,
     cell: BreakableTextCell,
     filterFn: 'includesSome',
     meta: { filterVariant: 'multi-select' },
@@ -30,13 +33,14 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     header: 'Type',
     accessorKey: 'type',
+    size: 95,
     meta: { filterVariant: 'multi-select' },
     filterFn: 'arrIncludesSome',
-    size: 120,
   },
   {
     header: 'Plugin',
     accessorKey: 'connectorClass',
+    size: 165,
     cell: PluginCell,
     sortingFn: (a, b) =>
       getShortClassName(a.original.connectorClass).localeCompare(
@@ -52,6 +56,7 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     header: 'Topics',
     accessorKey: 'topics',
+    size: 195,
     cell: TopicsCell,
     enableColumnFilter: true,
     meta: {
@@ -60,11 +65,11 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
     },
     filterFn: 'arrIncludesSome',
     enableResizing: true,
-    size: 300,
   },
   {
     header: 'Status',
     accessorKey: 'status.state',
+    size: 105,
     cell: TagCell,
     meta: { filterVariant: 'multi-select', csvFn: (row) => row.status.state },
     filterFn: 'arrIncludesSome',
@@ -72,6 +77,7 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     header: 'Consumers',
     accessorKey: 'consumer',
+    size: 180,
     cell: ConsumerGroupCell,
     enableColumnFilter: true,
     meta: {
@@ -84,15 +90,15 @@ export const connectorsColumns: ColumnDef<FullConnectorInfo, string>[] = [
   {
     id: 'running_task',
     accessorKey: 'tasksCount',
+    size: 115,
     header: 'Running Tasks',
     cell: RunningTasksCell,
-    size: 120,
     meta: { csvFn: (row) => getRunningTasksCountText(row).text },
   },
   {
     header: '',
     id: 'action',
+    size: 45,
     cell: ActionsCell,
-    size: 60,
   },
 ];
