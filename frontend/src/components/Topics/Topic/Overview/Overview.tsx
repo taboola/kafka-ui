@@ -6,7 +6,7 @@ import * as Metrics from 'components/common/Metrics';
 import { Tag } from 'components/common/Tag/Tag.styled';
 import { RouteParamsClusterTopic } from 'lib/paths';
 import useAppParams from 'lib/hooks/useAppParams';
-import { useTopicDetails, useTopicRetention } from 'lib/hooks/api/topics';
+import { useTopicDetails } from 'lib/hooks/api/topics';
 import { formatDuration } from 'components/common/DurationFormatted/utils';
 import { ColumnDef } from '@tanstack/react-table';
 
@@ -16,11 +16,14 @@ import ActionsCell from './ActionsCell';
 const Overview: React.FC = () => {
   const { clusterName, topicName } = useAppParams<RouteParamsClusterTopic>();
   const { data } = useTopicDetails({ clusterName, topicName });
-  const { data: retention } = useTopicRetention({ clusterName, topicName });
+  const { retentionMs = -1, retentionBytes = -1 } = data ?? {};
   // Kafka does not use retention for a topic that is only compacted.
-  const hasRetention = data?.cleanUpPolicy !== CleanUpPolicy.COMPACT;
-  const hasTimeLimit = Number(retention?.ms) >= 0;
-  const hasSizeLimit = Number(retention?.bytes) >= 0;
+  // The policy is unknown when the user is not allowed to see the topic config.
+  const hasRetention =
+    data?.cleanUpPolicy === CleanUpPolicy.DELETE ||
+    data?.cleanUpPolicy === CleanUpPolicy.COMPACT_DELETE;
+  const hasTimeLimit = retentionMs >= 0;
+  const hasSizeLimit = retentionBytes >= 0;
 
   const messageCount = React.useMemo(
     () =>
@@ -145,16 +148,16 @@ const Overview: React.FC = () => {
           <Metrics.Indicator label="Clean Up Policy">
             <Tag color="gray">{data?.cleanUpPolicy || 'Unknown'}</Tag>
           </Metrics.Indicator>
-          {hasRetention && retention?.ms && (
+          {hasRetention && (
             <Metrics.Indicator
               label={hasSizeLimit ? 'Retention per Partition' : 'Retention'}
-              title={`retention.ms = ${retention.ms}, retention.bytes = ${retention.bytes} (per partition)`}
+              title={`retention.ms = ${retentionMs}, retention.bytes = ${retentionBytes} (per partition)`}
             >
-              {hasTimeLimit && <div>{formatDuration(retention.ms)}</div>}
+              {hasTimeLimit && <div>{formatDuration(retentionMs)}</div>}
               {hasSizeLimit && (
                 <div>
                   {hasTimeLimit && <Metrics.LightText>or </Metrics.LightText>}
-                  <BytesFormatted value={retention.bytes} precision={1} />
+                  <BytesFormatted value={retentionBytes} precision={1} />
                 </div>
               )}
               {!hasTimeLimit && !hasSizeLimit && 'Unlimited'}

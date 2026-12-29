@@ -290,6 +290,8 @@ model TopicDetails {
   segmentCount?: int32;
   underReplicatedPartitions?: int32;
   cleanUpPolicy?: CleanUpPolicy;
+  retentionMs?: int64;
+  retentionBytes?: int64;
   keySerde?: string;
   valueSerde?: string;
 }
